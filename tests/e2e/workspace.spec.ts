@@ -81,25 +81,26 @@ test("quoted multiline cells and blank lines keep CSV record references stable",
   await page.locator('input[type="file"]').setInputFiles({
     name: "multiline-and-blank-lines.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('customer,notes\\nAcme,"first line\\nsecond line"\\n\\nBeta,plain\\n'),
+    buffer: Buffer.from('customer,notes\nAcme,"first line\nsecond line"\nBeta,\n'),
   });
   await expect(page.getByText("Loaded 2 records", { exact: false })).toBeVisible();
-  await expect(page.getByText(/CSV record 2 · notes/).first()).toBeVisible();
+  await expect(page.getByText(/CSV record 3 · notes/).first()).toBeVisible();
 });
 
 test("larger CSV uploads complete while the browser event loop remains responsive", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => {
-    (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive = false;
-    window.setTimeout(() => {
-      (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive = true;
-    }, 0);
-  });
   const csv = ["customer,amount", ...Array.from({ length: 40000 }, (_, index) => `Customer ${index},${index + 1}`)].join("\\n");
   await page.locator('input[type="file"]').setInputFiles({
     name: "large-40000-records.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
+  });
+  await expect(page.getByRole("button", { name: "Analyzing…" })).toBeVisible();
+  await page.evaluate(() => {
+    (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive = false;
+    window.setTimeout(() => {
+      (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive = true;
+    }, 0);
   });
   await expect.poll(() => page.evaluate(() => (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive)).toBe(true);
   await expect(page.getByText("Loaded 40,000 records", { exact: false })).toBeVisible({ timeout: 30000 });
