@@ -82,7 +82,7 @@ const recordNumberRows = analyzeRows(blankLineCsv.data, ["customer", "notes"]);
 assert.ok(recordNumberRows.every((finding) => finding.row >= 2 && finding.row <= 3));
 assert.ok(findingsToCsv(findings).startsWith('"ID","Severity","Type","CSV record"'));
 
-const formulaPrefixes = ["=1+1", "+1+1", "-1+2", "@SUM(A1:A2)", "\\t=1+1", "\\n=1+1", "\\u0001@cmd"];
+const formulaPrefixes = ["=1+1", "+1+1", "-1+2", "@SUM(A1:A2)", "\t=1+1", "\n=1+1", "\u0001@cmd"];
 for (const value of formulaPrefixes) {
   const protectedValue = toCsv([{ value }], ["value"], true);
   assert.ok(protectedValue.includes("'" + value), `Expected formula-like value to be protected: ${JSON.stringify(value)}`);
