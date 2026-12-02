@@ -55,6 +55,14 @@ assert.ok((blankHeaderParse.meta.fields ?? []).some((header) => !header.trim()))
 const malformedParse = Papa.parse<Record<string, string>>('customer,amount\nAcme,10,unexpected', { header: true });
 assert.ok(malformedParse.errors.length > 0);
 
+const whitespaceVariants = analyzeRows([{ customer: "North Star" }, { customer: "  north   star " }], ["customer"]);
+assert.equal(whitespaceVariants.filter((item) => item.type === "Formatting inconsistency").length, 2);
+
+const unsafeFinding = { ...findings[0], column: "=1+1", value: "@SUM(A1:A2)" };
+const safeReport = findingsToCsv([unsafeFinding]);
+assert.ok(safeReport.includes('"\'=1+1"'));
+assert.ok(safeReport.includes('"\'@SUM(A1:A2)"'));
+
 const report = findingsToCsv(findings);
 assert.ok(report.startsWith('"ID","Severity","Type"'));
 assert.ok(report.includes('"Suggested action"'));
