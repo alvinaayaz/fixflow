@@ -89,7 +89,7 @@ test("quoted multiline cells and blank lines keep CSV record references stable",
 
 test("larger CSV uploads complete while the browser event loop remains responsive", async ({ page }) => {
   await page.goto("/");
-  const csv = ["customer,amount", ...Array.from({ length: 40000 }, (_, index) => `Customer ${index},${index + 1}`)].join("\\n");
+  const csv = ["customer,amount", ...Array.from({ length: 40000 }, (_, index) => `Customer ${index},${index + 1}`)].join("\n");
   await page.locator('input[type="file"]').setInputFiles({
     name: "large-40000-records.csv",
     mimeType: "text/csv",
