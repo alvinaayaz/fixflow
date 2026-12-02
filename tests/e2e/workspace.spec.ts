@@ -36,7 +36,7 @@ test("duplicate headers are rejected before analysis", async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles({
     name: "duplicate-headers.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("name, name\\nAcme,ACME\\n"),
+    buffer: Buffer.from("name, name\nAcme,ACME\n"),
   });
   await expect(page.getByText(/duplicate column names/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
@@ -47,7 +47,7 @@ test("malformed CSV is rejected without loading partial rows", async ({ page }) 
   await page.locator('input[type="file"]').setInputFiles({
     name: "malformed.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('customer,amount\\nAcme,10,unexpected'),
+    buffer: Buffer.from('customer,amount\nAcme,10,unexpected'),
   });
   await expect(page.getByText(/CSV parsing stopped/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
