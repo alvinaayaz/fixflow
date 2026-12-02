@@ -15,7 +15,7 @@ export interface Finding {
   evidence: string;
 }
 
-const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
 function fingerprint(row: RowData, columns: string[]): string {
   return JSON.stringify(columns.map((column) => normalize(String(row[column] ?? ""))));
@@ -138,8 +138,10 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
 
 function safeSpreadsheetCell(value: unknown): string {
   const text = String(value ?? "");
-  const firstNonWhitespace = text.search(/\S/u);
-  if (firstNonWhitespace >= 0 && "=+-@".includes(text[firstNonWhitespace])) {
+  const trimmed = text.trim();
+  // Preserve ordinary negative numeric values while neutralizing formula-like text.
+  const isNegativeNumber = /^-(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(trimmed);
+  if (!isNegativeNumber && /^[\\u0000-\\u0020]*[=+\\-@]/u.test(text)) {
     return "'" + text;
   }
   return text;
@@ -151,7 +153,7 @@ export function toCsv(rows: RowData[], columns: string[], protectFormulas = fals
     return `"${text.replace(/"/g, '""')}"`;
   };
   return [
-    columns.map(encode).join(","),
+    columns.map((column) => encode(protectFormulas ? safeSpreadsheetCell(column) : column)).join(","),
     ...rows.map((row) => columns.map((column) => encode(row[column] ?? "")).join(",")),
   ].join("\r\n");
 }
