@@ -49,7 +49,7 @@ test("malformed CSV is rejected without loading partial rows", async ({ page }) 
     mimeType: "text/csv",
     buffer: Buffer.from('customer,amount\nAcme,10,unexpected'),
   });
-  await expect(page.getByText(/fewer fields than the header row/i)).toBeVisible();
+  await expect(page.getByText(/CSV parsing stopped/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
 });
 
@@ -69,8 +69,8 @@ test("rows with missing fields are rejected without partial analysis", async ({ 
   await page.locator('input[type="file"]').setInputFiles({
     name: "short-row.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("customer,amount\\nAcme\\n"),
+    buffer: Buffer.from("customer,amount\nAcme\n"),
   });
-  await expect(page.getByText(/CSV parsing stopped/i)).toBeVisible();
+  await expect(page.getByText(/fewer fields than the header row/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
 });
