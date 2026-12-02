@@ -71,7 +71,7 @@ const collisionRows: RowData[] = [{ a: "ab", b: "c" }, { a: "a", b: "bc" }];
 assert.equal(analyzeRows(collisionRows, ["a", "b"]).filter((item) => item.type === "Duplicate record").length, 0);
 
 
-const blankLineCsv = Papa.parse<Record<string, string>>('customer,notes\nAcme,"first line\nsecond line"\n\nBeta,plain', {
+const blankLineCsv = Papa.parse<Record<string, string>>('customer,notes\nAcme,"first line\nsecond line"\n\nBeta,', {
   header: true,
   skipEmptyLines: "greedy",
 });
@@ -79,7 +79,7 @@ assert.equal(blankLineCsv.data.length, 2);
 assert.equal(blankLineCsv.data[0].notes, "first line\nsecond line");
 assert.equal(blankLineCsv.errors.length, 0);
 const recordNumberRows = analyzeRows(blankLineCsv.data, ["customer", "notes"]);
-assert.ok(recordNumberRows.every((finding) => finding.row >= 2 && finding.row <= 3));
+assert.ok(recordNumberRows.some((finding) => finding.type === "Missing value" && finding.row === 3 && finding.column === "notes"));
 assert.ok(findingsToCsv(findings).startsWith('"ID","Severity","Type","CSV record"'));
 
 const formulaPrefixes = ["=1+1", "+1+1", "-1+2", "@SUM(A1:A2)", "\t=1+1", "\n=1+1", "\u0001@cmd"];
@@ -87,5 +87,23 @@ for (const value of formulaPrefixes) {
   const protectedValue = toCsv([{ value }], ["value"], true);
   assert.ok(protectedValue.includes("'" + value), `Expected formula-like value to be protected: ${JSON.stringify(value)}`);
 }
+
+
+const spreadsheetRows: RowData[] = [{
+  customer: 'ACME, "North"',
+  amount: "00042",
+  category: "line 1\nline 2",
+  formula: "=1+1",
+}];
+const spreadsheetCsv = toCsv(spreadsheetRows, ["customer", "amount", "category", "formula"], true);
+assert.ok(spreadsheetCsv.startsWith('"customer","amount","category","formula"\r\n'));
+const spreadsheetRoundTrip = Papa.parse<Record<string, string>>(spreadsheetCsv, { header: true, skipEmptyLines: true });
+assert.equal(spreadsheetRoundTrip.errors.length, 0);
+assert.deepEqual(spreadsheetRoundTrip.data, [{
+  customer: 'ACME, "North"',
+  amount: "00042",
+  category: "line 1\nline 2",
+  formula: "'=1+1",
+}]);
 
 console.log("Analyzer and CSV integrity regression checks passed.");
