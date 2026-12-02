@@ -58,7 +58,7 @@ test("blank column headers are rejected before analysis", async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles({
     name: "blank-header.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from(",amount\\nAcme,10\\n"),
+    buffer: Buffer.from(",amount\nAcme,10\n"),
   });
   await expect(page.getByText(/non-empty header/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
