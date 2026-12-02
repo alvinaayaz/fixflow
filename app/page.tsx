@@ -84,6 +84,21 @@ export default function Home() {
       transformHeader: (header) => header.trim(),
       complete: (result) => {
         setBusy(false);
+        const rawRecords = Papa.parse<string[]>(file, {
+          header: false,
+          skipEmptyLines: "greedy",
+          dynamicTyping: false,
+        });
+        const expectedFieldCount = rawRecords.data[0]?.length ?? 0;
+        const inconsistentRecordIndex = rawRecords.data.findIndex(
+          (record, index) => index > 0 && record.length !== expectedFieldCount,
+        );
+        if (inconsistentRecordIndex >= 0) {
+          const actualCount = rawRecords.data[inconsistentRecordIndex].length;
+          const direction = actualCount < expectedFieldCount ? "fewer" : "more";
+          setNotice(`CSV parsing stopped: record ${inconsistentRecordIndex + 1} has ${direction} fields than the header row. No partial data was loaded. Correct the record and try again.`);
+          return;
+        }
         const renamed = result.meta.renamedHeaders;
         if (renamed && Object.keys(renamed).length) {
           setNotice("The CSV contains duplicate column names (including names that differ only by surrounding spaces). Rename the repeated headers and upload it again.");
