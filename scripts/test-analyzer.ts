@@ -52,7 +52,7 @@ assert.ok(Object.keys(duplicateHeaderParse.meta.renamedHeaders ?? {}).length > 0
 const blankHeaderParse = Papa.parse<Record<string, string>>(",amount\\nA,2", { header: true });
 assert.ok((blankHeaderParse.meta.fields ?? []).some((header) => !header.trim()));
 
-const malformedParse = Papa.parse<Record<string, string>>('customer,amount\\n"Acme,10', { header: true });
+const malformedParse = Papa.parse<Record<string, string>>('customer,amount\\nAcme,10,unexpected', { header: true });
 assert.ok(malformedParse.errors.length > 0);
 
 const report = findingsToCsv(findings);
