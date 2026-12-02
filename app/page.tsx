@@ -89,11 +89,11 @@ export default function Home() {
           setNotice("The CSV contains duplicate column names. Rename the repeated headers and upload it again.");
           return;
         }
-        if (result.errors.length) {
-          setNotice(`The CSV parser found ${result.errors.length} issue(s). The available rows were loaded; verify the source before relying on the findings.`);
-        }
         const clean = result.data.filter((row) => Object.values(row).some((value) => String(value ?? "").trim() !== ""));
         loadData(clean, file.name);
+        if (result.errors.length) {
+          setNotice(`The CSV parser found ${result.errors.length} issue(s). Available rows were loaded; verify the source before relying on findings.`);
+        }
       },
       error: () => {
         setBusy(false);
