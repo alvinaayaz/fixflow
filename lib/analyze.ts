@@ -103,13 +103,12 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
     const groups = new Map<string, Map<string, number[]>>();
     rows.forEach((row, index) => {
       const raw = String(row[column] ?? "");
-      const trimmed = raw.trim().replace(/\s+/g, " ");
-      if (!trimmed) return;
-      const normalized = trimmed.toLocaleLowerCase();
+      if (!raw.trim()) return;
+      const normalized = normalize(raw);
       const variants = groups.get(normalized) ?? new Map<string, number[]>();
-      const indexes = variants.get(trimmed) ?? [];
+      const indexes = variants.get(raw) ?? [];
       indexes.push(index + 2);
-      variants.set(trimmed, indexes);
+      variants.set(raw, indexes);
       groups.set(normalized, variants);
     });
     for (const variants of groups.values()) {
@@ -124,7 +123,7 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
             row: rowNumber,
             column,
             value,
-            explanation: "This value has a case or spacing variant elsewhere in the same column.",
+            explanation: "This value differs in capitalization or whitespace from another value that normalizes to the same text.",
             suggestion: "Review whether these variants represent the same value, then standardize consistently.",
             evidence,
           });
