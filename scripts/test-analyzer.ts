@@ -35,24 +35,24 @@ const headerSafeCsv = toCsv([{ [dangerousHeader]: "safe" }], [dangerousHeader], 
 assert.ok(headerSafeCsv.startsWith('"\'=HYPERLINK'));
 assert.ok(toCsv([{ amount: "-120.50" }], ["amount"], true).includes('"-120.50"'));
 assert.ok(toCsv([{ amount: "-1+2" }], ["amount"], true).includes('"\'-1+2"'));
-assert.ok(toCsv([{ amount: "\\t=1+1" }], ["amount"], true).includes('"\'\\t=1+1"'));
+assert.ok(toCsv([{ amount: "\t=1+1" }], ["amount"], true).includes('"\'\t=1+1"'));
 
-const roundTripRows: RowData[] = [{ customer: 'ACME, "North"', amount: "-42", category: "line 1\\nline 2" }];
+const roundTripRows: RowData[] = [{ customer: 'ACME, "North"', amount: "-42", category: "line 1\nline 2" }];
 const roundTripCsv = toCsv(roundTripRows, columns, false);
 const roundTrip = Papa.parse<RowData>(roundTripCsv, { header: true, skipEmptyLines: true });
 assert.deepEqual(roundTrip.data, roundTripRows);
 assert.equal(roundTrip.errors.length, 0);
 
-const duplicateHeaderParse = Papa.parse<Record<string, string>>("name, name\\nA,B", {
+const duplicateHeaderParse = Papa.parse<Record<string, string>>("name, name\nA,B", {
   header: true,
   transformHeader: (header) => header.trim(),
 });
 assert.ok(Object.keys(duplicateHeaderParse.meta.renamedHeaders ?? {}).length > 0);
 
-const blankHeaderParse = Papa.parse<Record<string, string>>(",amount\\nA,2", { header: true });
+const blankHeaderParse = Papa.parse<Record<string, string>>(",amount\nA,2", { header: true });
 assert.ok((blankHeaderParse.meta.fields ?? []).some((header) => !header.trim()));
 
-const malformedParse = Papa.parse<Record<string, string>>('customer,amount\\nAcme,10,unexpected', { header: true });
+const malformedParse = Papa.parse<Record<string, string>>('customer,amount\nAcme,10,unexpected', { header: true });
 assert.ok(malformedParse.errors.length > 0);
 
 const report = findingsToCsv(findings);
