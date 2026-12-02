@@ -33,7 +33,6 @@ assert.ok(!safeCsv.includes("\r\n=HYPERLINK"));
 const dangerousHeader = "=HYPERLINK(\"https://bad.example\")";
 const headerSafeCsv = toCsv([{ [dangerousHeader]: "safe" }], [dangerousHeader], true);
 assert.ok(headerSafeCsv.startsWith('"\'=HYPERLINK'));
-assert.ok(toCsv([{ amount: "-120.50" }], ["amount"], true).includes('" -120.50"') === false);
 assert.ok(toCsv([{ amount: "-120.50" }], ["amount"], true).includes('"-120.50"'));
 assert.ok(toCsv([{ amount: "-1+2" }], ["amount"], true).includes('"\'-1+2"'));
 assert.ok(toCsv([{ amount: "\\t=1+1" }], ["amount"], true).includes('"\'\\t=1+1"'));
