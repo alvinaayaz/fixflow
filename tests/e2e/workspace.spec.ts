@@ -47,7 +47,7 @@ test("malformed CSV is rejected without loading partial rows", async ({ page }) 
   await page.locator('input[type="file"]').setInputFiles({
     name: "malformed.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('customer,amount\\n"Acme,10'),
+    buffer: Buffer.from('customer,amount\\nAcme,10,unexpected'),
   });
   await expect(page.getByText(/CSV parsing stopped/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
