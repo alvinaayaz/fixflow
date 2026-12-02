@@ -15,7 +15,7 @@ assert.equal(findings.filter((item) => item.type === "Missing value").length, 2)
 assert.equal(findings.filter((item) => item.type === "Duplicate record").length, 1);
 assert.ok(findings.some((item) => item.type === "Missing value" && item.row === 4 && item.column === "customer"));
 assert.ok(findings.some((item) => item.type === "Missing value" && item.row === 5 && item.column === "amount"));
-assert.ok(findings.some((item) => item.type === "Duplicate record" && item.row === 6 && item.evidence.includes("row 2")));
+assert.ok(findings.some((item) => item.type === "Duplicate record" && item.row === 6 && item.evidence.includes("Rows 2 and 6")));
 
 const caseVariants = analyzeRows([{ customer: "Acme Ltd" }, { customer: "ACME LTD" }], ["customer"]);
 assert.equal(caseVariants.filter((item) => item.type === "Formatting inconsistency").length, 2);
