@@ -10,7 +10,7 @@ test("sample dataset produces findings and supports review", async ({ page }) =>
   await expect(page.getByText("Missing value").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Mark reviewed" }).first().click();
-  await page.getByRole("button", { name: "Reviewed", exact: true }).click();
+  await page.getByRole("button", { name: "Reviewed", exact: true }).first().click();
   await expect(page.getByText("Reviewed", { exact: true }).first()).toBeVisible();
 });
 
