@@ -30,3 +30,25 @@ test("CSV upload reports findings and exports a report", async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("fixflow-findings.csv");
 });
+
+test("duplicate headers are rejected before analysis", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "duplicate-headers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("name, name\\nAcme,ACME\\n"),
+  });
+  await expect(page.getByText(/duplicate column names/i)).toBeVisible();
+  await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
+});
+
+test("malformed CSV is rejected without loading partial rows", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "malformed.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('customer,amount\\n"Acme,10'),
+  });
+  await expect(page.getByText(/CSV parsing stopped/i)).toBeVisible();
+  await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
+});
