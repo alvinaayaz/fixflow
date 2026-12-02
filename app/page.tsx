@@ -82,9 +82,10 @@ export default function Home() {
       skipEmptyLines: "greedy",
       dynamicTyping: false,
       transformHeader: (header) => header.trim(),
-      complete: (result) => {
+      complete: async (result) => {
         setBusy(false);
-        const rawRecords = Papa.parse<string[]>(file, {
+        const rawText = await file.text();
+        const rawRecords = Papa.parse<string[]>(rawText, {
           header: false,
           skipEmptyLines: "greedy",
           dynamicTyping: false,
