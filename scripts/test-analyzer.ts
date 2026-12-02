@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import Papa from "papaparse";
 import { analyzeRows, findingsToCsv, toCsv, type RowData } from "../lib/analyze";
 
 const columns = ["customer", "amount", "category"];
@@ -29,6 +30,32 @@ assert.ok(safeCsv.includes("'=HYPERLINK"));
 assert.ok(safeCsv.includes("'+SUM"));
 assert.ok(!safeCsv.includes("\r\n=HYPERLINK"));
 
+const dangerousHeader = "=HYPERLINK(\"https://bad.example\")";
+const headerSafeCsv = toCsv([{ [dangerousHeader]: "safe" }], [dangerousHeader], true);
+assert.ok(headerSafeCsv.startsWith('"\'=HYPERLINK'));
+assert.ok(toCsv([{ amount: "-120.50" }], ["amount"], true).includes('" -120.50"') === false);
+assert.ok(toCsv([{ amount: "-120.50" }], ["amount"], true).includes('"-120.50"'));
+assert.ok(toCsv([{ amount: "-1+2" }], ["amount"], true).includes('"\'-1+2"'));
+assert.ok(toCsv([{ amount: "\\t=1+1" }], ["amount"], true).includes('"\'\\t=1+1"'));
+
+const roundTripRows: RowData[] = [{ customer: 'ACME, "North"', amount: "-42", category: "line 1\\nline 2" }];
+const roundTripCsv = toCsv(roundTripRows, columns, false);
+const roundTrip = Papa.parse<RowData>(roundTripCsv, { header: true, skipEmptyLines: true });
+assert.deepEqual(roundTrip.data, roundTripRows);
+assert.equal(roundTrip.errors.length, 0);
+
+const duplicateHeaderParse = Papa.parse<Record<string, string>>("name, name\\nA,B", {
+  header: true,
+  transformHeader: (header) => header.trim(),
+});
+assert.ok(Object.keys(duplicateHeaderParse.meta.renamedHeaders ?? {}).length > 0);
+
+const blankHeaderParse = Papa.parse<Record<string, string>>(",amount\\nA,2", { header: true });
+assert.ok((blankHeaderParse.meta.fields ?? []).some((header) => !header.trim()));
+
+const malformedParse = Papa.parse<Record<string, string>>('customer,amount\\n"Acme,10', { header: true });
+assert.ok(malformedParse.errors.length > 0);
+
 const report = findingsToCsv(findings);
 assert.ok(report.startsWith('"ID","Severity","Type"'));
 assert.ok(report.includes('"Suggested action"'));
@@ -36,4 +63,4 @@ assert.ok(report.includes('"Suggested action"'));
 const collisionRows: RowData[] = [{ a: "ab", b: "c" }, { a: "a", b: "bc" }];
 assert.equal(analyzeRows(collisionRows, ["a", "b"]).filter((item) => item.type === "Duplicate record").length, 0);
 
-console.log("8 behavioral analyzer assertions passed.");
+console.log("Analyzer and CSV integrity regression checks passed.");
