@@ -25,6 +25,7 @@ assert.ok(analyzeRows(outlierRows, ["amount"]).some((item) => item.type === "Num
 
 const formulaRows: RowData[] = [{ customer: "=HYPERLINK(\"https://bad.example\")", amount: "1", category: "+SUM(1,1)" }];
 const safeCsv = toCsv(formulaRows, columns, true);
+console.log("Formula-safety CSV:", JSON.stringify(safeCsv));
 assert.ok(safeCsv.includes("'=HYPERLINK"));
 assert.ok(safeCsv.includes("'+SUM"));
 assert.ok(!safeCsv.includes("\r\n=HYPERLINK"));
