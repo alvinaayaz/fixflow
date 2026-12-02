@@ -25,9 +25,9 @@ assert.ok(analyzeRows(outlierRows, ["amount"]).some((item) => item.type === "Num
 
 const formulaRows: RowData[] = [{ customer: "=HYPERLINK(\"https://bad.example\")", amount: "1", category: "+SUM(1,1)" }];
 const safeCsv = toCsv(formulaRows, columns, true);
-if (!safeCsv.includes("'=HYPERLINK")) throw new Error(`Formula prefix missing in source export: ${JSON.stringify(safeCsv)}`);
-if (!safeCsv.includes("'+SUM")) throw new Error(`Formula prefix missing for plus-prefixed cell: ${JSON.stringify(safeCsv)}`);
-if (safeCsv.includes("\r\n=HYPERLINK")) throw new Error("Formula-like source cell was not safely quoted.");
+assert.ok(safeCsv.includes("'=HYPERLINK"));
+assert.ok(safeCsv.includes("'+SUM"));
+assert.ok(!safeCsv.includes("\r\n=HYPERLINK"));
 
 const report = findingsToCsv(findings);
 assert.ok(report.startsWith('"ID","Severity","Type"'));
