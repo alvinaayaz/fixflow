@@ -24,7 +24,6 @@ function fingerprint(row: RowData, columns: string[]): string {
 export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
   const findings: Finding[] = [];
   const seen = new Map<string, number>();
-  const formatting = new Map<string, Map<string, Set<number>>>();
 
   rows.forEach((row, index) => {
     const rowNumber = index + 2;
@@ -42,16 +41,6 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
           suggestion: "Review the source record and fill this value if it is required.",
           evidence: `Row ${rowNumber}, column ${column}: blank value.`,
         });
-      }
-
-      const cleaned = raw.trim().replace(/\s+/g, " ");
-      if (cleaned && cleaned !== raw) {
-        const key = column.toLocaleLowerCase();
-        const variants = formatting.get(key) ?? new Map<string, Set<number>>();
-        const rowsForVariant = variants.get(cleaned) ?? new Set<number>();
-        rowsForVariant.add(rowNumber);
-        variants.set(cleaned, rowsForVariant);
-        formatting.set(key, variants);
       }
     }
 
@@ -81,9 +70,9 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
       const sorted = [...numeric].sort((a, b) => a - b);
       const quantile = (p: number) => {
         const position = (sorted.length - 1) * p;
-        const lower = Math.floor(position);
-        const upper = Math.ceil(position);
-        return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+        const lowerIndex = Math.floor(position);
+        const upperIndex = Math.ceil(position);
+        return sorted[lowerIndex] + (sorted[upperIndex] - sorted[lowerIndex]) * (position - lowerIndex);
       };
       const q1 = quantile(0.25);
       const q3 = quantile(0.75);
@@ -91,15 +80,16 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
       const lower = q1 - 1.5 * iqr;
       const upper = q3 + 1.5 * iqr;
       rows.forEach((row, index) => {
-        const value = Number(String(row[column] ?? "").trim());
-        if (String(row[column] ?? "").trim() && Number.isFinite(value) && (value < lower || value > upper)) {
+        const raw = String(row[column] ?? "").trim();
+        const value = Number(raw);
+        if (raw && Number.isFinite(value) && (value < lower || value > upper)) {
           findings.push({
             id: `outlier-${index}-${column}`,
             severity: "medium",
             type: "Numeric outlier",
             row: index + 2,
             column,
-            value: String(row[column]),
+            value: raw,
             explanation: `This value is outside the IQR screening range (${lower.toFixed(2)} to ${upper.toFixed(2)}).`,
             suggestion: "Verify this value against the original record; an outlier is a review signal, not proof of an error.",
             evidence: `IQR bounds: ${lower.toFixed(2)}–${upper.toFixed(2)} based on ${numeric.length} numeric values.`,
@@ -128,13 +118,13 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
       for (const [value, rowNums] of variants) {
         for (const rowNumber of rowNums) {
           findings.push({
-            id: `format-${column}-${rowNumber}-${value}`,
+            id: `format-${column}-${rowNumber}`,
             severity: "low",
             type: "Formatting inconsistency",
             row: rowNumber,
             column,
             value,
-            explanation: `This value has a case or spacing variant elsewhere in the same column.`,
+            explanation: "This value has a case or spacing variant elsewhere in the same column.",
             suggestion: "Review whether these variants represent the same value, then standardize consistently.",
             evidence,
           });
@@ -143,7 +133,8 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
     }
   }
 
-  return findings.sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.severity] - ({ high: 0, medium: 1, low: 2 }[b.severity]) || a.row - b.row);
+  const priority: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
+  return findings.sort((a, b) => priority[a.severity] - priority[b.severity] || a.row - b.row);
 }
 
 function safeSpreadsheetCell(value: unknown): string {
