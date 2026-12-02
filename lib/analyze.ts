@@ -137,8 +137,11 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
 }
 
 function safeSpreadsheetCell(value: unknown): string {
-  let text = String(value ?? "");
-  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = "'" + text;
+  const text = String(value ?? "");
+  const firstNonWhitespace = text.search(/\\S/u);
+  if (firstNonWhitespace >= 0 && "=+-@".includes(text[firstNonWhitespace])) {
+    return "'" + text;
+  }
   return text;
 }
 
