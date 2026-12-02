@@ -86,14 +86,21 @@ export default function Home() {
         setBusy(false);
         const renamed = result.meta.renamedHeaders;
         if (renamed && Object.keys(renamed).length) {
-          setNotice("The CSV contains duplicate column names. Rename the repeated headers and upload it again.");
+          setNotice("The CSV contains duplicate column names (including names that differ only by surrounding spaces). Rename the repeated headers and upload it again.");
+          return;
+        }
+        const headers = result.meta.fields ?? [];
+        if (!headers.length || headers.some((header) => !header.trim())) {
+          setNotice("Every CSV column must have a non-empty header. Fix the header row and upload the file again.");
+          return;
+        }
+        if (result.errors.length) {
+          const firstError = result.errors[0];
+          setNotice(`CSV parsing stopped: ${firstError.code} — ${firstError.message}. No partial data was loaded. Correct the file and try again.`);
           return;
         }
         const clean = result.data.filter((row) => Object.values(row).some((value) => String(value ?? "").trim() !== ""));
         loadData(clean, file.name);
-        if (result.errors.length) {
-          setNotice(`The CSV parser found ${result.errors.length} issue(s). Available rows were loaded; verify the source before relying on findings.`);
-        }
       },
       error: () => {
         setBusy(false);
@@ -130,7 +137,7 @@ export default function Home() {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => loadData(demoRows, "sample-transactions.csv")} className="rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-200 transition hover:border-white/30 hover:bg-white/5">Explore sample data</button>
             <button onClick={() => inputRef.current?.click()} disabled={busy} className="flex items-center gap-2 rounded-xl bg-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60"><Upload size={16} /> {busy ? "Analyzing…" : "Upload CSV"}</button>
-            <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => handleFile(event.target.files?.[0])} />
+            <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { handleFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
           </div>
         </section>
 
