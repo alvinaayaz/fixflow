@@ -99,6 +99,13 @@ export default function Home() {
           setNotice(`CSV parsing stopped: ${firstError.code} — ${firstError.message}. No partial data was loaded. Correct the file and try again.`);
           return;
         }
+        const shortRowIndex = result.data.findIndex((row) =>
+          headers.some((header) => !Object.prototype.hasOwnProperty.call(row, header) || row[header] === undefined),
+        );
+        if (shortRowIndex >= 0) {
+          setNotice(`CSV record ${shortRowIndex + 2} has fewer fields than the header row. No partial data was loaded. Correct the row and try again.`);
+          return;
+        }
         const clean = result.data.filter((row) => Object.values(row).some((value) => String(value ?? "").trim() !== ""));
         loadData(clean, file.name);
       },
