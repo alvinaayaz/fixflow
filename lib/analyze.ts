@@ -39,7 +39,7 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
           value: raw,
           explanation: `The ${column} field is empty for this record.`,
           suggestion: "Review the source record and fill this value if it is required.",
-          evidence: `Row ${rowNumber}, column ${column}: blank value.`,
+          evidence: `CSV record ${rowNumber}, column ${column}: blank value.`,
         });
       }
     }
@@ -54,9 +54,9 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
         row: rowNumber,
         column: "Entire row",
         value: columns.map((column) => row[column] ?? "").join(" | "),
-        explanation: `This record matches row ${previous} after trimming whitespace and normalizing case.`,
+        explanation: `This record matches CSV record ${previous} after trimming whitespace and normalizing case.`,
         suggestion: "Compare both source records before deciding whether one should be removed.",
-        evidence: `Rows ${previous} and ${rowNumber} have identical normalized values across ${columns.length} columns.`,
+        evidence: `CSV records ${previous} and ${rowNumber} have identical normalized values across ${columns.length} columns.`,
       });
     } else {
       seen.set(key, rowNumber);
@@ -113,7 +113,7 @@ export function analyzeRows(rows: RowData[], columns: string[]): Finding[] {
     });
     for (const variants of groups.values()) {
       if (variants.size < 2) continue;
-      const evidence = [...variants.entries()].map(([value, rowNums]) => `"${value}" (rows ${rowNums.join(", ")})`).join("; ");
+      const evidence = [...variants.entries()].map(([value, rowNums]) => `"${value}" (CSV records ${rowNums.join(", ")})`).join("; ");
       for (const [value, rowNums] of variants) {
         for (const rowNumber of rowNums) {
           findings.push({
@@ -159,7 +159,7 @@ export function toCsv(rows: RowData[], columns: string[], protectFormulas = fals
 }
 
 export function findingsToCsv(findings: Finding[]): string {
-  const columns = ["ID", "Severity", "Type", "Row", "Column", "Value", "Explanation", "Evidence", "Suggested action"];
+  const columns = ["ID", "Severity", "Type", "CSV record", "Column", "Value", "Explanation", "Evidence", "Suggested action"];
   const rows = findings.map((finding) => [
     finding.id, finding.severity, finding.type, finding.row, finding.column,
     finding.value, finding.explanation, finding.evidence, finding.suggestion,
