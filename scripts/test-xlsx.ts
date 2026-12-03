@@ -37,7 +37,7 @@ function crc32(bytes: Uint8Array): number {
   }
   return (crc ^ 0xFFFFFFFF) >>> 0;
 }
-\nfunction readStoredEntries(zip: Uint8Array): Map<string, string> {
+function readStoredEntries(zip: Uint8Array): Map<string, string> {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   const decoder = new TextDecoder();
   const files = new Map<string, string>();
