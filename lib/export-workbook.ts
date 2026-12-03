@@ -136,7 +136,7 @@ export function buildWorkbookXlsx(
 ): Uint8Array {
   if (columns.length === 0) throw new Error("There are no columns to export.");
   if (columns.length > MAX_COLUMNS) throw new Error("Excel supports up to 16,384 columns per worksheet.");
-  if (rows.length + 1 > MAX_ROWS) throw new Error("Excel supports up to 1,048,576 rows per worksheet. Split this dataset before exporting.");
+  if (rows.length + 1 > MAX_ROWS || findings.length + 1 > MAX_ROWS) throw new Error("Excel supports up to 1,048,576 rows per worksheet. Split this dataset before exporting.");
 
   const sourceRows = [
     columns,
