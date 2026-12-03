@@ -26,7 +26,18 @@ const workbook = buildWorkbookXlsx(rows, columns, findings);
 assert.equal(workbook[0], 0x50);
 assert.equal(workbook[1], 0x4B);
 
-function readStoredEntries(zip: Uint8Array): Map<string, string> {
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xFFFFFFFF;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
+    }
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+\nfunction readStoredEntries(zip: Uint8Array): Map<string, string> {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   const decoder = new TextDecoder();
   const files = new Map<string, string>();
