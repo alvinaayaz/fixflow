@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
-import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";\nimport { clearWorkspace as clearStoredWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
+import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
+import { clearWorkspace as clearStoredWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -38,7 +39,9 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Upload a CSV or explore the sample dataset to begin.");
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);\n  const [restoring, setRestoring] = useState(true);\n  const [storageStatus, setStorageStatus] = useState("Checking browser storage…");
+  const [exporting, setExporting] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [storageStatus, setStorageStatus] = useState("Checking browser storage…");
 
   useEffect(() => {
     let active = true;
@@ -261,7 +264,8 @@ export default function Home() {
             <div className="flex flex-wrap gap-2">
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
               <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
-              {loaded && <button disabled={restoring || busy || exporting} onClick={clearCurrentWorkspace} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5 disabled:opacity-40">Clear workspace</button>}\n              <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
+              {loaded && <button disabled={restoring || busy || exporting} onClick={clearCurrentWorkspace} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5 disabled:opacity-40">Clear workspace</button>}
+              <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
             </div>
             <p className="text-xs leading-5 text-slate-500">CSV exports prefix formula-like values with an apostrophe for spreadsheet safety. Spreadsheet apps may convert identifiers such as 00042; import identifier columns as Text to preserve leading zeros.</p>
           </div>
