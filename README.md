@@ -8,7 +8,8 @@ FIXFLOW is a browser-based CSV investigation workspace. It identifies missing va
 - Browser-local parsing and analysis (files are not sent to a server)
 - Sample dataset for an immediate walkthrough
 - Missing-value, duplicate, outlier, and formatting checks
-- Search, severity views, review marking, CSV exports, and a two-sheet Excel workbook export\n- Excel export stores all cells as text to preserve leading zeros and keep formula-like values inert
+- Search, severity views, review marking, CSV exports, and a two-sheet Excel workbook export
+- Excel export stores all cells as text to preserve leading zeros and keep formula-like values inert
 - Formula-injection protection for findings exports
 
 ## Run locally
@@ -25,7 +26,8 @@ Open http://localhost:3000.
 ```bash
 npm run typecheck
 npm run build
-npm run test:analyzer\nnpm run test:xlsx
+npm run test:analyzer
+npm run test:xlsx
 ```
 
 ## Important limitations
