@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
-import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
+import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";\nimport { clearWorkspace as clearStoredWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -38,7 +38,52 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Upload a CSV or explore the sample dataset to begin.");
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState(false);\n  const [restoring, setRestoring] = useState(true);\n  const [storageStatus, setStorageStatus] = useState("Checking browser storage…");
+
+  useEffect(() => {
+    let active = true;
+    loadWorkspace()
+      .then((saved) => {
+        if (!active) return;
+        if (saved) {
+          setRows(saved.rows);
+          setColumns(saved.columns);
+          setFilename(saved.filename);
+          setFindings(saved.findings);
+          setReviewed(saved.reviewed);
+          setNotice(`Restored ${saved.rows.length.toLocaleString()} records from this browser.`);
+          setStorageStatus("Saved in this browser");
+        } else {
+          setStorageStatus("No saved investigation");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setStorageStatus("Local saving unavailable");
+        setNotice("Browser storage is unavailable. You can still analyze this file, but it may not be restored after closing the tab.");
+      })
+      .finally(() => {
+        if (active) setRestoring(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (restoring) return;
+    if (rows.length === 0) {
+      clearStoredWorkspace()
+        .then(() => setStorageStatus("No saved investigation"))
+        .catch(() => setStorageStatus("Local saving unavailable"));
+      return;
+    }
+    const savedAt = new Date().toISOString();
+    saveWorkspace({ rows, columns, filename, findings, reviewed, savedAt })
+      .then(() => setStorageStatus("Saved in this browser"))
+      .catch(() => {
+        setStorageStatus("Could not save locally");
+        setNotice("Your analysis is available in this tab, but the browser could not save it for the next visit. Check available browser storage.");
+      });
+  }, [restoring, rows, columns, filename, findings, reviewed]);
 
   const visible = useMemo(() => findings.filter((finding) => {
     const matchesTab = tab === "All findings" || (tab === "High priority" ? finding.severity === "high" : reviewed.includes(finding.id));
@@ -70,7 +115,7 @@ export default function Home() {
   function handleFile(file?: File) {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".csv")) {
-      setNotice("Please choose a CSV file. Excel workbooks are not supported yet.");
+      setNotice("Please choose a CSV file. Excel workbook upload is not supported yet.");
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
@@ -136,6 +181,17 @@ export default function Home() {
     setReviewed((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
+  function clearCurrentWorkspace() {
+    setRows([]);
+    setColumns([]);
+    setFilename("No file loaded");
+    setFindings([]);
+    setReviewed([]);
+    setTab("All findings");
+    setQuery("");
+    setNotice("The saved investigation was cleared from this browser.");
+  }
+
   async function exportWorkbook() {
     setExporting(true);
     try {
@@ -184,16 +240,16 @@ export default function Home() {
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-400">Find gaps, duplicates, unusual values and inconsistent formatting before they become business problems.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => loadData(demoRows, "sample-transactions.csv")} className="rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-200 transition hover:border-white/30 hover:bg-white/5">Explore sample data</button>
-            <button onClick={() => inputRef.current?.click()} disabled={busy} className="flex items-center gap-2 rounded-xl bg-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60"><Upload size={16} /> {busy ? "Analyzing…" : "Upload CSV"}</button>
+            <button disabled={restoring || busy} onClick={() => loadData(demoRows, "sample-transactions.csv")} className="rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-200 transition hover:border-white/30 hover:bg-white/5">Explore sample data</button>
+            <button onClick={() => inputRef.current?.click()} disabled={busy || restoring} className="flex items-center gap-2 rounded-xl bg-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60"><Upload size={16} /> {restoring ? "Restoring…" : busy ? "Analyzing…" : "Upload CSV"}</button>
             <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { handleFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
           </div>
         </section>
 
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your file is processed locally in this browser; it is not uploaded to a server.</span></p></div>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your file is processed and saved locally in this browser; it is not uploaded to a server. Use Clear workspace to remove the saved copy.</span></p></div>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#11151e] p-5"><div className="text-xs text-slate-500">Records analyzed</div><div className="mt-3 text-3xl font-semibold text-white">{rows.length.toLocaleString()}</div><div className="mt-2 text-xs text-slate-500">{loaded ? filename : "Awaiting CSV upload"}</div></div>
+          <div className="rounded-2xl border border-white/10 bg-[#11151e] p-5"><div className="text-xs text-slate-500">Records analyzed</div><div className="mt-3 text-3xl font-semibold text-white">{rows.length.toLocaleString()}</div><div className="mt-2 text-xs text-slate-500">{loaded ? filename : "Awaiting CSV upload"}</div><div className="mt-2 text-[11px] text-slate-500">{restoring ? "Restoring saved workspace…" : storageStatus}</div></div>
           <div className="rounded-2xl border border-rose-400/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-rose-400" /> High priority</div><div className="mt-3 text-3xl font-semibold text-rose-300">{counts.high}</div><div className="mt-2 text-xs text-slate-500">Requires careful review</div></div>
           <div className="rounded-2xl border border-amber-300/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-amber-300" /> Medium priority</div><div className="mt-3 text-3xl font-semibold text-amber-200">{counts.medium}</div><div className="mt-2 text-xs text-slate-500">Worth investigating</div></div>
           <div className="rounded-2xl border border-sky-300/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-sky-300" /> Low priority</div><div className="mt-3 text-3xl font-semibold text-sky-200">{counts.low}</div><div className="mt-2 text-xs text-slate-500">Consistency suggestions</div></div>
@@ -205,7 +261,7 @@ export default function Home() {
             <div className="flex flex-wrap gap-2">
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
               <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
-              <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
+              {loaded && <button disabled={restoring || busy || exporting} onClick={clearCurrentWorkspace} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5 disabled:opacity-40">Clear workspace</button>}\n              <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
             </div>
             <p className="text-xs leading-5 text-slate-500">CSV exports prefix formula-like values with an apostrophe for spreadsheet safety. Spreadsheet apps may convert identifiers such as 00042; import identifier columns as Text to preserve leading zeros.</p>
           </div>
