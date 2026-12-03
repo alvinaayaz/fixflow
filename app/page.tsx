@@ -37,7 +37,8 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>("All findings");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Upload a CSV or explore the sample dataset to begin.");
-  const [busy, setBusy] = useState(false);\n  const [exporting, setExporting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const visible = useMemo(() => findings.filter((finding) => {
     const matchesTab = tab === "All findings" || (tab === "High priority" ? finding.severity === "high" : reviewed.includes(finding.id));
