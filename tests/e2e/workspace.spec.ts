@@ -121,3 +121,37 @@ test("Excel workbook export downloads a workbook with a stable filename", async 
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("fixflow-sample-transactions.xlsx");
 });
+test("current investigation and review status persist locally and can be cleared", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explore sample data" }).click();
+  await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Mark reviewed" }).first().click();
+  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await page.waitForFunction(() => new Promise<boolean>((resolve) => {
+    const openRequest = indexedDB.open("fixflow-local-workspace", 1);
+    openRequest.onerror = () => resolve(false);
+    openRequest.onsuccess = () => {
+      const database = openRequest.result;
+      const transaction = database.transaction("workspace", "readonly");
+      const readRequest = transaction.objectStore("workspace").get("current");
+      readRequest.onsuccess = () => {
+        const saved = readRequest.result as { rows?: unknown[]; reviewed?: string[] } | undefined;
+        resolve(saved?.rows?.length === 6 && saved.reviewed?.length === 1);
+      };
+      readRequest.onerror = () => resolve(false);
+      transaction.oncomplete = () => database.close();
+    };
+  }));
+
+  await page.reload();
+  await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
+  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reviewed", exact: true }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear workspace" }).click();
+  await expect(page.getByText("Your investigation starts here")).toBeVisible();
+  await expect(page.getByText("No saved investigation", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Your investigation starts here")).toBeVisible();
+});
