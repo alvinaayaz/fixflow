@@ -80,6 +80,7 @@ export default function Home() {
       return;
     }
     const savedAt = new Date().toISOString();
+    setStorageStatus("Saving locally…");
     saveWorkspace({ rows, columns, filename, findings, reviewed, savedAt })
       .then(() => setStorageStatus("Saved in this browser"))
       .catch(() => {
