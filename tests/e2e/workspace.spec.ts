@@ -128,6 +128,8 @@ test("current investigation and review status persist locally and can be cleared
 
   await page.getByRole("button", { name: "Mark reviewed" }).first().click();
   await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("Saving locally…", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
