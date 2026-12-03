@@ -50,7 +50,9 @@ function crc32(bytes: Uint8Array): number {
     const extraLength = view.getUint16(offset + 28, true);
     const name = decoder.decode(zip.subarray(offset + 30, offset + 30 + nameLength));
     const dataStart = offset + 30 + nameLength + extraLength;
-    const content = decoder.decode(zip.subarray(dataStart, dataStart + size));
+    const data = zip.subarray(dataStart, dataStart + size);
+    assert.equal(crc32(data), view.getUint32(offset + 14, true), `CRC must match for ${name}`);
+    const content = decoder.decode(data);
     files.set(name, content);
     offset = dataStart + size;
   }
