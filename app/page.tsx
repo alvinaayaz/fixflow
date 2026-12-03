@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { ArrowDownToLine, Check, CircleHelp, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
@@ -37,7 +37,7 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>("All findings");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Upload a CSV or explore the sample dataset to begin.");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [exporting, setExporting] = useState(false);
 
   const visible = useMemo(() => findings.filter((finding) => {
     const matchesTab = tab === "All findings" || (tab === "High priority" ? finding.severity === "high" : reviewed.includes(finding.id));
@@ -135,6 +135,31 @@ export default function Home() {
     setReviewed((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
+  async function exportWorkbook() {
+    setExporting(true);
+    try {
+      const { buildWorkbookXlsx } = await import("@/lib/export-workbook");
+      const bytes = buildWorkbookXlsx(rows, columns, findings);
+      const blob = new Blob([new Uint8Array(bytes).buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const safeBase = filename.replace(/\\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "data";
+      anchor.href = url;
+      anchor.download = `fixflow-${safeBase}.xlsx`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Excel workbook exported with Source data and Findings sheets. All values are stored as text to preserve identifiers and prevent formula execution.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The Excel workbook could not be created.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const loaded = rows.length > 0;
 
   return (
@@ -177,7 +202,7 @@ export default function Home() {
             <div><h2 className="font-semibold text-white">Investigation findings</h2><p className="mt-1 text-xs text-slate-500">{findings.length} observations · {reviewed.length} reviewed</p></div>
             <div className="flex flex-wrap gap-2">
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
-              <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
+              <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>\n              <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
             </div>
             <p className="text-xs leading-5 text-slate-500">CSV exports prefix formula-like values with an apostrophe for spreadsheet safety. Spreadsheet apps may convert identifiers such as 00042; import identifier columns as Text to preserve leading zeros.</p>
           </div>
