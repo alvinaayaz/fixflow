@@ -28,6 +28,7 @@ npm run typecheck
 npm run build
 npm run test:analyzer
 npm run test:xlsx
+npm run test:e2e
 ```
 
 ## Important limitations
