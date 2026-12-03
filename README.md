@@ -1,6 +1,6 @@
 # FIXFLOW — Business Data Intelligence
 
-FIXFLOW is a browser-based CSV investigation workspace. It identifies missing values, exact normalized duplicate rows, numeric outliers (IQR screening), and case/spacing variants. Findings include row/column context, evidence, and suggested next steps. Review status is tracked in the current browser session.
+FIXFLOW is a browser-based CSV investigation workspace. It identifies missing values, exact normalized duplicate rows, numeric outliers (IQR screening), and case/spacing variants. Findings include row/column context, evidence, and suggested next steps. The current investigation and review status are saved in browser storage and can be cleared at any time.
 
 ## Current MVP
 
@@ -33,11 +33,11 @@ npm run test:xlsx
 ## Important limitations
 
 - CSV upload is supported; XLS/XLSX upload is not implemented. Excel workbook export is supported.
-- Investigations and review state are not persisted across reloads.
+- One current investigation is saved per browser; there is no account-based cloud sync or multi-project history.
 - Source export serializes parsed CSV values; it is not a byte-for-byte copy of the uploaded file.
 - Outlier detection is a heuristic and must not be treated as proof of an incorrect value.
 - No accounts, server-side storage, integrations, or AI provider are included in this MVP.
 
 ## Privacy
 
-CSV parsing and analysis run in the user's browser. Do not add secrets to the repository. Never upload customer data to public issue reports.
+CSV parsing and analysis run in the user's browser. The current investigation is stored in that browser's IndexedDB and is not sent to a server. Use Clear workspace on shared devices. Do not add secrets to the repository or upload customer data to public issue reports.
