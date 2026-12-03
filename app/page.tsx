@@ -179,6 +179,7 @@ export default function Home() {
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
               <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
             </div>
+            <p className="text-xs leading-5 text-slate-500">CSV exports prefix formula-like values with an apostrophe for spreadsheet safety. Spreadsheet apps may convert identifiers such as 00042; import identifier columns as Text to preserve leading zeros.</p>
           </div>
           <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-1 rounded-xl bg-black/20 p-1">{(["All findings", "High priority", "Reviewed"] as Tab[]).map((item) => <button key={item} onClick={() => setTab(item)} className={`rounded-lg px-3 py-2 text-xs transition ${tab === item ? "bg-white/10 text-white" : "text-slate-500 hover:text-slate-200"}`}>{item}</button>)}</div>
