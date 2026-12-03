@@ -24,11 +24,17 @@ test("CSV upload reports findings and exports a report", async ({ page }) => {
 
   await expect(page.getByText("Loaded 3 records", { exact: false })).toBeVisible();
   await expect(page.getByText("Missing value").first()).toBeVisible();
+  await expect(page.getByText(/import identifier columns as Text to preserve leading zeros/i)).toBeVisible();
 
-  const downloadPromise = page.waitForEvent("download");
+  const findingsDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export findings" }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("fixflow-findings.csv");
+  const findingsDownload = await findingsDownloadPromise;
+  expect(findingsDownload.suggestedFilename()).toBe("fixflow-findings.csv");
+
+  const sourceDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export safe source" }).click();
+  const sourceDownload = await sourceDownloadPromise;
+  expect(sourceDownload.suggestedFilename()).toBe("fixflow-source-browser-check.csv");
 });
 
 test("duplicate headers are rejected before analysis", async ({ page }) => {
