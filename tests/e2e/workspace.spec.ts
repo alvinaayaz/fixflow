@@ -111,3 +111,13 @@ test("larger CSV uploads complete while the browser event loop remains responsiv
   await expect.poll(() => page.evaluate(() => (window as Window & { __eventLoopResponsive?: boolean }).__eventLoopResponsive)).toBe(true);
   await expect(page.getByText("Loaded 40,000 records", { exact: false })).toBeVisible({ timeout: 30000 });
 });
+test("Excel workbook export downloads a workbook with a stable filename", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explore sample data" }).click();
+  await expect(page.getByText("Loaded 6 records", { exact: false })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel workbook" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("fixflow-sample-transactions.xlsx");
+});
