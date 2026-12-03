@@ -25,6 +25,7 @@ jobs:
           npm audit --audit-level=low
       - run: npm run typecheck
       - run: npm run test:analyzer
+      - run: npm run test:xlsx
       - run: npm run lint
       - run: npm run build
       - name: Install Chromium for browser tests
