@@ -71,7 +71,7 @@ test("rows with missing fields are rejected without partial analysis", async ({ 
     mimeType: "text/csv",
     buffer: Buffer.from("customer,amount\nAcme\n"),
   });
-  await expect(page.getByText(/fewer fields than the header row/i)).toBeVisible();
+  await expect(page.getByText(/fewer fields than the header record/i)).toBeVisible();
   await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
 });
 
