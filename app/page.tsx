@@ -146,7 +146,7 @@ export default function Home() {
       });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
-      const safeBase = filename.replace(/\\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "data";
+      const extensionlessName = filename.includes(".") ? filename.slice(0, filename.lastIndexOf(".")) : filename;\n      const safeBase = extensionlessName.replace(/[^a-zA-Z0-9._-]/g, "_") || "data";
       anchor.href = url;
       anchor.download = `fixflow-${safeBase}.xlsx`;
       document.body.appendChild(anchor);
