@@ -1,11 +1,2 @@
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const ts = fs.readFileSync("lib/analyze.ts", "utf8");
-assert.match(ts, /export function analyzeRows/);
-assert.match(ts, /Missing value/);
-assert.match(ts, /Duplicate record/);
-assert.match(ts, /Numeric outlier/);
-assert.match(ts, /Formatting inconsistency/);
-assert.match(ts, /safeSpreadsheetCell/);
-assert.match(ts, /findingsToCsv/);
-console.log("7 analyzer source-contract checks passed.");
+// Replaced by the TypeScript behavioral test suite in test-analyzer.ts.
+console.log("Run npm run test:analyzer to execute the behavioral suite.");

@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { AlertCircle, ArrowDownToLine, Check, ChevronDown, CircleHelp, FileSpreadsheet, Filter, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
-import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData, type Severity } from "@/lib/analyze";
+import { ArrowDownToLine, Check, CircleHelp, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -77,22 +77,56 @@ export default function Home() {
       return;
     }
     setBusy(true);
-    Papa.parse<RowData>(file, {
-      header: true,
+    Papa.parse<string[]>(file, {
+      header: false,
+      worker: true,
       skipEmptyLines: "greedy",
       dynamicTyping: false,
-      transformHeader: (header) => header.trim(),
       complete: (result) => {
-        setBusy(false);
-        if (result.errors.length) {
-          setNotice(`CSV parser reported ${result.errors.length} issue(s). Check the file structure before relying on results.`);
+        const records = result.data;
+        const headers = (records[0] ?? []).map((header) => header.trim());
+        if (!headers.length || headers.some((header) => !header)) {
+          setBusy(false);
+          setNotice("Every CSV column must have a non-empty header. Fix the header row and upload the file again. Your existing analysis remains unchanged.");
+          return;
         }
-        const clean = result.data.filter((row) => Object.values(row).some((value) => String(value ?? "").trim() !== ""));
+        if (new Set(headers).size !== headers.length) {
+          setBusy(false);
+          setNotice("The CSV contains duplicate column names (including names that differ only by surrounding spaces). Rename the repeated headers and upload it again. Your existing analysis remains unchanged.");
+          return;
+        }
+        if (result.errors.length) {
+          const firstError = result.errors[0];
+          setBusy(false);
+          setNotice(`CSV parsing stopped: ${firstError.code} — ${firstError.message}. No partial data was loaded; your existing analysis remains unchanged. Correct the file and try again.`);
+          return;
+        }
+        const expectedFieldCount = headers.length;
+        const inconsistentRecordIndex = records.findIndex(
+          (record, index) => index > 0 && record.length !== expectedFieldCount,
+        );
+        if (inconsistentRecordIndex >= 0) {
+          const actualCount = records[inconsistentRecordIndex].length;
+          const direction = actualCount < expectedFieldCount ? "fewer" : "more";
+          setBusy(false);
+          setNotice(`CSV parsing stopped: record ${inconsistentRecordIndex + 1} has ${direction} fields than the header record. No partial data was loaded; your existing analysis remains unchanged. Correct the record and try again.`);
+          return;
+        }
+        const data: RowData[] = records.slice(1).map((record) =>
+          Object.fromEntries(headers.map((header, index) => [header, record[index] ?? ""])),
+        );
+        const clean = data.filter((row) => Object.values(row).some((value) => String(value ?? "").trim() !== ""));
+        if (!clean.length) {
+          setBusy(false);
+          setNotice("This file has no usable data records. Your existing analysis remains unchanged.");
+          return;
+        }
         loadData(clean, file.name);
+        setBusy(false);
       },
       error: () => {
         setBusy(false);
-        setNotice("The browser could not read this CSV file.");
+        setNotice("The browser could not read this CSV file. Your existing analysis remains unchanged.");
       },
     });
   }
@@ -125,7 +159,7 @@ export default function Home() {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => loadData(demoRows, "sample-transactions.csv")} className="rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-200 transition hover:border-white/30 hover:bg-white/5">Explore sample data</button>
             <button onClick={() => inputRef.current?.click()} disabled={busy} className="flex items-center gap-2 rounded-xl bg-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 disabled:opacity-60"><Upload size={16} /> {busy ? "Analyzing…" : "Upload CSV"}</button>
-            <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => handleFile(event.target.files?.[0])} />
+            <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { handleFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
           </div>
         </section>
 
@@ -143,7 +177,7 @@ export default function Home() {
             <div><h2 className="font-semibold text-white">Investigation findings</h2><p className="mt-1 text-xs text-slate-500">{findings.length} observations · {reviewed.length} reviewed</p></div>
             <div className="flex flex-wrap gap-2">
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
-              <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export parsed source</button>
+              <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
             </div>
           </div>
           <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -154,7 +188,7 @@ export default function Home() {
             const isReviewed = reviewed.includes(finding.id);
             const tone = finding.severity === "high" ? "text-rose-300 bg-rose-300/10" : finding.severity === "medium" ? "text-amber-200 bg-amber-200/10" : "text-sky-200 bg-sky-200/10";
             return <article key={finding.id} className="grid gap-3 px-5 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
-              <div><div className="mb-2 flex flex-wrap items-center gap-2"><span className={`rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${tone}`}>{finding.severity}</span><span className="text-xs font-medium text-slate-200">{finding.type}</span><span className="text-xs text-slate-600">Row {finding.row} · {finding.column}</span>{isReviewed && <span className="text-[10px] text-emerald-300">Reviewed</span>}</div><div className="text-sm text-slate-200">{finding.explanation}</div><div className="mt-2 break-words text-xs text-slate-500">Value: <span className="text-slate-300">{finding.value || "(blank)"}</span></div><div className="mt-2 text-xs leading-5 text-slate-500">Evidence: {finding.evidence}</div><div className="mt-2 text-xs leading-5 text-emerald-100/70">Suggested action: {finding.suggestion}</div></div>
+              <div><div className="mb-2 flex flex-wrap items-center gap-2"><span className={`rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${tone}`}>{finding.severity}</span><span className="text-xs font-medium text-slate-200">{finding.type}</span><span className="text-xs text-slate-600">CSV record {finding.row} · {finding.column}</span>{isReviewed && <span className="text-[10px] text-emerald-300">Reviewed</span>}</div><div className="text-sm text-slate-200">{finding.explanation}</div><div className="mt-2 break-words text-xs text-slate-500">Value: <span className="text-slate-300">{finding.value || "(blank)"}</span></div><div className="mt-2 text-xs leading-5 text-slate-500">Evidence: {finding.evidence}</div><div className="mt-2 text-xs leading-5 text-emerald-100/70">Suggested action: {finding.suggestion}</div></div>
               <button onClick={() => reviewFinding(finding.id)} className={`flex h-fit items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${isReviewed ? "border-emerald-300/20 text-emerald-200" : "border-white/10 text-slate-400 hover:border-white/25 hover:text-white"}`}>{isReviewed ? <><Check size={13} /> Reviewed</> : "Mark reviewed"}</button>
             </article>;
           })}</div>}

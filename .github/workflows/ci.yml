@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "work/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Verify installed dependency tree
+        run: npm ls --depth=0
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const r=require('./audit-report.json'); console.log('Dependency audit totals:', JSON.stringify(r.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(r.vulnerabilities ?? {})) console.log(name + ': ' + item.severity + '; range=' + item.range + '; direct=' + item.isDirect + '; via=' + JSON.stringify(item.via) + '; fix=' + JSON.stringify(item.fixAvailable));"
+          npm audit --audit-level=low
+      - run: npm run typecheck
+      - run: npm run test:analyzer
+      - run: npm run lint
+      - run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
