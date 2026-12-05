@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+      - name: Verify installed dependency tree
+        run: npm ls --depth=0
       - name: Report dependency audit findings
         run: |
           npm audit --json > audit-report.json || true
