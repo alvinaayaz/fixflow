@@ -112,7 +112,7 @@ test("larger CSV uploads complete while the browser event loop remains responsiv
 
 test("UTF-8 BOM upload and safe-source export preserve values and spreadsheet semantics", async ({ page }) => {
   await page.goto("/");
-  const source = '\uFEFFcustomer,account,amount,notes,formula\\r\\n"ACME, North",00042,-12.50,"line 1\\nline 2",=1+1\\r\\n';
+  const source = '\uFEFFcustomer,account,amount,notes,formula\r\n"ACME, North",00042,-12.50,"line 1\nline 2",=1+1\r\n';
   await page.locator('input[type="file"]').setInputFiles({
     name: "source-integrity.csv",
     mimeType: "text/csv",
@@ -129,7 +129,7 @@ test("UTF-8 BOM upload and safe-source export preserve values and spreadsheet se
   expect(downloadPath).toBeTruthy();
   const exportedText = await readFile(downloadPath!, "utf8");
   expect(exportedText.charCodeAt(0)).toBe(0xFEFF);
-  const parsed = Papa.parse<Record<string, string>>(exportedText.replace(/^\\uFEFF/, ""), {
+  const parsed = Papa.parse<Record<string, string>>(exportedText.replace(/^\uFEFF/, ""), {
     header: true,
     skipEmptyLines: true,
   });
@@ -138,7 +138,7 @@ test("UTF-8 BOM upload and safe-source export preserve values and spreadsheet se
     customer: "ACME, North",
     account: "00042",
     amount: "-12.50",
-    notes: "line 1\\nline 2",
+    notes: "line 1\nline 2",
     formula: "'=1+1",
   }]);
 });
