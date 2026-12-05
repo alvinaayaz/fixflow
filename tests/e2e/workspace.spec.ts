@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import Papa from "papaparse";
 
 test("sample dataset produces findings and supports review", async ({ page }) => {
   await page.goto("/");
@@ -106,3 +108,37 @@ test("larger CSV uploads complete while the browser event loop remains responsiv
   await expect(page.getByText("Loaded 40,000 records", { exact: false })).toBeVisible({ timeout: 30000 });
 });
 
+
+
+test("UTF-8 BOM upload and safe-source export preserve values and spreadsheet semantics", async ({ page }) => {
+  await page.goto("/");
+  const source = '\uFEFFcustomer,account,amount,notes,formula\\r\\n"ACME, North",00042,-12.50,"line 1\\nline 2",=1+1\\r\\n';
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "source-integrity.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(source, "utf8"),
+  });
+
+  await expect(page.getByText("Loaded 1 records", { exact: false })).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export safe source" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("fixflow-source-source-integrity.csv");
+
+  const downloadPath = await download.path();
+  expect(downloadPath).toBeTruthy();
+  const exportedText = await readFile(downloadPath!, "utf8");
+  expect(exportedText.charCodeAt(0)).toBe(0xFEFF);
+  const parsed = Papa.parse<Record<string, string>>(exportedText.replace(/^\\uFEFF/, ""), {
+    header: true,
+    skipEmptyLines: true,
+  });
+  expect(parsed.errors).toHaveLength(0);
+  expect(parsed.data).toEqual([{
+    customer: "ACME, North",
+    account: "00042",
+    amount: "-12.50",
+    notes: "line 1\\nline 2",
+    formula: "'=1+1",
+  }]);
+});
