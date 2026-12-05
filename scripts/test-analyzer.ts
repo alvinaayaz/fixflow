@@ -51,9 +51,16 @@ assert.ok(Object.keys(duplicateHeaderParse.meta.renamedHeaders ?? {}).length > 0
 
 const blankHeaderParse = Papa.parse<Record<string, string>>(",amount\nA,2", { header: true });
 assert.ok((blankHeaderParse.meta.fields ?? []).some((header) => !header.trim()));
+const bomParse = Papa.parse<string[]>("\uFEFFcustomer,amount\r\nAcme,10", { header: false });
+assert.equal(bomParse.data[0][0].replace(/^\uFEFF/, ""), "customer");
+assert.equal(bomParse.data[1][1], "10");
 
 const malformedParse = Papa.parse<Record<string, string>>('customer,amount\nAcme,10,unexpected', { header: true });
-assert.ok(malformedParse.errors.length > 0);
+assert.ok(malformedParse.errors.some((error) => error.code === "TooManyFields"));
+const shortRecordParse = Papa.parse<Record<string, string>>("customer,amount\nAcme", { header: true });
+assert.ok(shortRecordParse.errors.some((error) => error.code === "TooFewFields"));
+const unterminatedQuoteParse = Papa.parse<string[]>('customer,notes\nAcme,"unfinished', { header: false });
+assert.ok(unterminatedQuoteParse.errors.some((error) => error.code === "MissingQuotes"));
 
 const whitespaceVariants = analyzeRows([{ customer: "North Star" }, { customer: "  north   star " }], ["customer"]);
 assert.equal(whitespaceVariants.filter((item) => item.type === "Formatting inconsistency").length, 2);
@@ -78,11 +85,12 @@ const blankLineCsv = Papa.parse<Record<string, string>>('customer,notes\nAcme,"f
 assert.equal(blankLineCsv.data.length, 2);
 assert.equal(blankLineCsv.data[0].notes, "first line\nsecond line");
 assert.equal(blankLineCsv.errors.length, 0);
+assert.equal(blankLineCsv.data[1].customer, "Beta");
 const recordNumberRows = analyzeRows(blankLineCsv.data, ["customer", "notes"]);
 assert.ok(recordNumberRows.some((finding) => finding.type === "Missing value" && finding.row === 3 && finding.column === "notes"));
 assert.ok(findingsToCsv(findings).startsWith('"ID","Severity","Type","CSV record"'));
 
-const formulaPrefixes = ["=1+1", "+1+1", "-1+2", "@SUM(A1:A2)", "\t=1+1", "\n=1+1", "\u0001@cmd"];
+const formulaPrefixes = ["=1+1", "+1+1", "-1+2", "@SUM(A1:A2)", "\t=1+1", "\n=1+1", "\u0001@cmd", "\uFEFF=1+1", "\u00A0@SUM(A1:A2)"];
 for (const value of formulaPrefixes) {
   const protectedValue = toCsv([{ value }], ["value"], true);
   assert.ok(protectedValue.includes("'" + value), `Expected formula-like value to be protected: ${JSON.stringify(value)}`);
@@ -106,4 +114,4 @@ assert.deepEqual(spreadsheetRoundTrip.data, [{
   formula: "'=1+1",
 }]);
 
-console.log("Analyzer and CSV integrity regression checks passed.");
+console.log("Analyzer and CSV integrity regression checks passed (malformed rows, quoted multiline fields, BOMs, formula prefixes, and round-trip serialization).");
