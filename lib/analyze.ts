@@ -141,7 +141,7 @@ function safeSpreadsheetCell(value: unknown): string {
   const trimmed = text.trim();
   // Preserve ordinary negative numeric values while neutralizing formula-like text.
   const isNegativeNumber = /^-(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(trimmed);
-  if (!isNegativeNumber && /^[\u0000-\u0020]*[-=+@]/u.test(text)) {
+  if (!isNegativeNumber && /^[\s\u0000-\u001F]*[-=+@]/u.test(text)) {
     return "'" + text;
   }
   return text;
