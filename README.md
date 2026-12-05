@@ -14,7 +14,7 @@ FIXFLOW is a browser-based CSV investigation workspace. It identifies missing va
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -33,6 +33,9 @@ npm run test:analyzer
 - CSV only; XLS/XLSX is not implemented.
 - Investigations and review state are not persisted across reloads.
 - Source export serializes parsed CSV values; it is not a byte-for-byte copy of the uploaded file.
+- Finding row numbers refer to logical CSV records (header is record 1), not physical text-file lines; quoted cells may span multiple physical lines.
+- Blank-only records are skipped during import. Malformed or inconsistent-width records are rejected rather than partially imported.
+- `package-lock.json` is committed; use `npm ci` for reproducible dependency installation.
 - Outlier detection is a heuristic and must not be treated as proof of an incorrect value.
 - No accounts, server-side storage, integrations, or AI provider are included in this MVP.
 
