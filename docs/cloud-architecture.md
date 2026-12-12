@@ -23,6 +23,7 @@ Apply migrations in filename order:
 
 - `202612120001_create_private_investigations.sql` creates `public.investigations` with an `owner_id` foreign key to `auth.users`, JSONB payload fields, timestamps, an owner/update index, and separate RLS policies for select/insert/update/delete.
 - `202612120002_update_investigation_timestamp.sql` adds a trigger that refreshes `updated_at` whenever an investigation row is updated. It is separate so an environment that already applied the first migration can upgrade without recreating the table.
+- `202612120003_add_investigation_revision.sql` adds a server-controlled monotonic `version`. Every update increments it, even if a client submits a forged version value. Future cloud-save updates must match both the investigation ID and the version last read; a zero-row update is a conflict and must be reloaded rather than blindly retried.
 
 The migrations intentionally create no Storage bucket and no public read policy. The insert and update policies require the authenticated UID to match `owner_id`, preventing a client from assigning another user's ownership.
 
@@ -34,7 +35,8 @@ The CI `database-security` job applies both migrations to an isolated PostgreSQL
 - rejection of attempts to insert a row under another user's owner ID;
 - authenticated access to each user's own row;
 - denial of table access to the anon role;
-- automatic `updated_at` refresh on update.
+- automatic `updated_at` refresh and monotonic revision increments on update;
+- stale revision updates affect no rows, and client-supplied version values cannot override the server revision.
 
 This is a useful database regression test, not a full Supabase deployment test. It does not validate Supabase Auth, API gateway behavior, email flows, or project configuration. The dedicated non-production Supabase two-account verification below remains a release gate.
 
