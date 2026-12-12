@@ -29,7 +29,7 @@ The migrations intentionally create no Storage bucket and no public read policy.
 
 ## Automated database checks
 
-The CI `database-security` job applies both migrations to an isolated PostgreSQL 16 service. A minimal `auth.users` table and `auth.uid()` function simulate the Supabase JWT subject claim so tests can exercise the actual PostgreSQL RLS policies. The tests cover:
+The CI `database-security` job applies all three migrations to an isolated PostgreSQL 16 service. A minimal `auth.users` table and `auth.uid()` function simulate the Supabase JWT subject claim so tests can exercise the actual PostgreSQL RLS policies. The tests cover:
 
 - user A and user B isolation for select, insert, update, and delete;
 - rejection of attempts to insert a row under another user's owner ID;
