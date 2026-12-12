@@ -41,11 +41,25 @@ The CI `database-security` job applies both migrations to an isolated PostgreSQL
 
 This is a useful database regression test, not a full Supabase deployment test. It does not validate Supabase Auth, API gateway behavior, email flows, or project configuration. The dedicated non-production Supabase two-account verification below remains a release gate.
 
+## Authentication foundation
+
+The app now includes Supabase SSR email/password account creation and sign-in, an email verification callback, sign-out, and server-verified session protection for `/account`. The server client uses the request cookie store; middleware refreshes cookies and calls `auth.getUser()` rather than trusting an unverified session payload. The browser never receives a service-role key.
+
+Required environment variables are documented in `.env.example`:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the project's public anon/publishable key only)
+- `NEXT_PUBLIC_SITE_URL` (used as a fallback verification origin)
+
+Configure the Supabase Auth site URL and redirect allowlist to include the deployed origin and `/auth/callback`. The account routes cannot be verified against a real provider until a dedicated non-production Supabase project is authorized and configured. Email confirmation behavior depends on that project's Auth settings.
+
+Signing in does not read or upload IndexedDB investigations. No cloud-save UI or data-transfer operation is present.
+
 ## Sync behavior — not enabled yet
 
 The schema is a foundation, not a finished sync implementation. Before enabling cloud save, implement and test:
 
-- verified server-side identity/session handling using the current Next.js Supabase SSR pattern;
+- live-provider verification of the implemented server-side identity/session handling using the current Next.js Supabase SSR pattern;
 - explicit per-investigation Save to cloud / Remove cloud copy actions;
 - payload validation and a clear size limit;
 - safe error handling that never falls back to an unauthenticated write;
