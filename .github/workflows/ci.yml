@@ -31,3 +31,38 @@ jobs:
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  database-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply test auth harness and migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname postgres --set ON_ERROR_STOP=1 --file supabase/tests/bootstrap.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql --host localhost --username postgres --dbname postgres --set ON_ERROR_STOP=1 --file "$migration"
+          done
+      - name: Verify investigation RLS and update timestamps
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname postgres --set ON_ERROR_STOP=1 --file supabase/tests/investigations-rls.sql
