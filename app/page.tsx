@@ -120,7 +120,7 @@ export default function Home() {
     }
     const now = new Date().toISOString();
     setWorkspaceId(crypto.randomUUID());
-    setWorkspaceName(name.replace(/\\.[^.]+$/, "") || "Untitled investigation");
+    setWorkspaceName((name.includes(".") ? name.slice(0, name.lastIndexOf(".")) : name) || "Untitled investigation");
     setWorkspaceCreatedAt(now);
     setRows(data);
     setColumns(cols);
