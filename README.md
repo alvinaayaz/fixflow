@@ -31,6 +31,14 @@ npm run test:xlsx
 npm run test:e2e
 ```
 
+## Hosted-product foundation (in progress)
+
+- The proposed cloud model is opt-in investigation saving with Supabase Auth and private Postgres rows protected by owner-based Row Level Security (RLS).
+- CSV parsing and analysis remain browser-local. Selecting a file does not upload it; existing IndexedDB investigations are not automatically migrated.
+- Cloud persistence is standard provider-managed encryption, not end-to-end encryption. The hosting/database provider may technically access stored plaintext under privileged access.
+- The database migration is a foundation only. Authentication, explicit cloud-save controls, sync conflict handling, and two-account RLS verification must pass before cloud saving is enabled.
+- See [cloud architecture and privacy boundary](docs/cloud-architecture.md).
+
 ## Important limitations
 
 - CSV upload is supported; XLS/XLSX upload is not implemented. Excel workbook export is supported.
