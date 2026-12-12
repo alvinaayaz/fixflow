@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
+import { listCloudInvestigations, removeCloudInvestigationFromAccount } from "@/app/cloud/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function AccountPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  const cloud = await listCloudInvestigations();
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#090b10] px-5 py-12 text-[#e8ebf2]">
@@ -23,7 +25,7 @@ export default async function AccountPage() {
         <p className="mt-6 rounded-lg border border-white/10 bg-[#090d14] p-4 text-sm leading-6 text-slate-300">
           Your existing investigations are still stored in this browser. Cloud saving is not enabled yet, and signing in has not uploaded any CSV or investigation data.
         </p>
-        <form action={signOut} className="mt-8">
+        <section className="mt-8 border-t border-white/10 pt-6">\n          <h2 className="text-sm font-semibold text-white">Cloud investigations</h2>\n          <p className="mt-1 text-xs leading-5 text-slate-400">Only separate copies you explicitly saved are listed here. Removing a cloud copy does not delete its browser-local original.</p>\n          {!cloud.ok && <p className="mt-4 text-sm text-amber-200">Cloud storage is not configured or could not be reached.</p>}\n          {cloud.ok && cloud.items.length === 0 && <p className="mt-4 text-sm text-slate-500">No cloud copies saved yet.</p>}\n          {cloud.ok && cloud.items.length > 0 && <ul className="mt-4 space-y-3">\n            {cloud.items.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#090d14] p-3">\n              <div className="min-w-0"><p className="truncate text-sm text-slate-200">{item.name}</p><p className="mt-1 truncate text-xs text-slate-500">{item.source_filename} · revision {item.version}</p></div>\n              <form action={removeCloudInvestigationFromAccount}><input type="hidden" name="id" value={item.id} /><button className="shrink-0 rounded-md border border-rose-300/20 px-2 py-1.5 text-xs text-rose-200 hover:bg-rose-300/10">Remove cloud copy</button></form>\n            </li>)}\n          </ul>}\n        </section>\n        <form action={signOut} className="mt-8">
           <button className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-200 hover:bg-white/5">Sign out</button>
         </form>
         <Link href="/" className="ml-4 text-sm text-emerald-200 hover:text-emerald-100">Return to FIXFLOW</Link>
