@@ -127,3 +127,59 @@ export async function removeCloudInvestigationFromAccount(formData: FormData): P
   const result = await removeCloudInvestigation(id);
   if (result.ok) revalidatePath("/account");
 }
+
+
+export async function getCloudInvestigation(id: string) {
+  if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return { ok: false as const, error: "Invalid cloud investigation ID." };
+  }
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return { ok: false as const, error: "Sign in to open cloud investigations." };
+    const { data, error } = await supabase.from("investigations")
+      .select("id, name, source_filename, columns, rows, findings, reviewed, version, created_at")
+      .eq("id", id).eq("owner_id", user.id).maybeSingle();
+    if (error || !data) return { ok: false as const, error: "Cloud copy not found or no longer available." };
+    const payload = validateInput({
+      name: data.name,
+      sourceFilename: data.source_filename,
+      columns: data.columns,
+      rows: data.rows,
+      findings: data.findings,
+      reviewed: data.reviewed,
+    });
+    if (!payload) return { ok: false as const, error: "This cloud copy failed data validation and was not imported." };
+    return { ok: true as const, item: { ...payload, id: data.id, version: Number(data.version), createdAt: data.created_at } };
+  } catch {
+    return { ok: false as const, error: "Cloud storage is not configured or is temporarily unavailable." };
+  }
+}
+
+export async function updateCloudInvestigation(id: string, expectedVersion: number, value: unknown): Promise<CloudActionResult> {
+  if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    return { ok: false, error: "Invalid cloud revision. Reload the cloud copy before saving changes." };
+  }
+  const payload = validateInput(value);
+  if (!payload) return { ok: false, error: "This investigation is invalid or exceeds the 3 MB cloud-save limit. Nothing was uploaded." };
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return { ok: false, error: "Sign in before updating a cloud investigation." };
+    const { data, error } = await supabase.from("investigations").update({
+      name: payload.name,
+      source_filename: payload.sourceFilename,
+      columns: payload.columns,
+      rows: payload.rows,
+      findings: payload.findings,
+      reviewed: payload.reviewed,
+    }).eq("id", id).eq("owner_id", user.id).eq("version", expectedVersion)
+      .select("id, version").maybeSingle();
+    if (error) return { ok: false, error: "Cloud update failed. Your browser copy remains unchanged." };
+    if (!data) return { ok: false, error: "Revision conflict: this cloud copy changed elsewhere. Reload the latest cloud copy before trying again." };
+    return { ok: true, id: data.id, version: Number(data.version) };
+  } catch {
+    return { ok: false, error: "Cloud storage is not configured or is temporarily unavailable." };
+  }
+}
