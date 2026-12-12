@@ -15,7 +15,7 @@ FIXFLOW is a browser-based CSV investigation workspace. It identifies missing va
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -36,16 +36,17 @@ npm run test:e2e
 - The proposed cloud model is opt-in investigation saving with Supabase Auth and private Postgres rows protected by owner-based Row Level Security (RLS).
 - CSV parsing and analysis remain browser-local. Selecting a file does not upload it; existing IndexedDB investigations are not automatically migrated.
 - Cloud persistence is standard provider-managed encryption, not end-to-end encryption. The hosting/database provider may technically access stored plaintext under privileged access.
-- The database migration is a foundation only. Authentication, explicit cloud-save controls, sync conflict handling, and two-account RLS verification must pass before cloud saving is enabled.
+- Supabase SSR email/password sign-up, sign-in, verification callback, verified-session route protection, and sign-out are implemented as an authentication foundation. They require project environment variables and a configured Supabase Auth redirect allowlist to run.
+- The database migration is a foundation only. Explicit cloud-save controls, sync conflict handling, and live two-account RLS verification must pass before cloud saving is enabled.
 - See [cloud architecture and privacy boundary](docs/cloud-architecture.md).
 
 ## Important limitations
 
 - CSV upload is supported; XLS/XLSX upload is not implemented. Excel workbook export is supported.
-- Investigations are stored only in this browser; there is no account-based cloud sync, cross-device access, or server backup.
+- Investigations are stored only in this browser. Accounts are an authentication foundation only; there is no cloud persistence, cross-device access, or server backup.
 - Source export serializes parsed CSV values; it is not a byte-for-byte copy of the uploaded file.
 - Outlier detection is a heuristic and must not be treated as proof of an incorrect value.
-- No accounts, server-side storage, integrations, or AI provider are included in this MVP.
+- Cloud investigation storage, automatic sync, integrations, and AI providers are not enabled.
 
 ## Privacy
 
