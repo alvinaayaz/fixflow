@@ -36,7 +36,8 @@ The CI `database-security` job applies both migrations to an isolated PostgreSQL
 - authenticated access to each user's own row;
 - denial of table access to the anon role;
 - automatic `updated_at` refresh and monotonic revision increments on update;
-- stale revision updates affect no rows, and client-supplied version values cannot override the server revision.
+- stale revision updates affect no rows, and client-supplied version values cannot override the server revision;
+- database rejection of malformed JSON payload shapes and invalid investigation names.
 
 This is a useful database regression test, not a full Supabase deployment test. It does not validate Supabase Auth, API gateway behavior, email flows, or project configuration. The dedicated non-production Supabase two-account verification below remains a release gate.
 
