@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,16 +31,15 @@ export async function signUp(_state: AuthActionState, formData: FormData): Promi
   if (!email || !password) return { error: "Enter your email and a password." };
   if (password.length < 10) return { error: "Use a password with at least 10 characters." };
 
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL;
-  if (!origin) return { error: "The site URL is not configured for account verification." };
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) return { error: "The site URL is not configured for account verification." };
 
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: new URL("/auth/callback", origin).toString() },
+      options: { emailRedirectTo: new URL("/auth/callback", siteUrl).toString() },
     });
     if (error) return { error: error.message };
   } catch {
