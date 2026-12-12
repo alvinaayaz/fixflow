@@ -207,3 +207,13 @@ test("existing single-workspace browser data migrates into the investigation lib
   await expect(page.getByText("legacy-import.csv", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("1", { exact: true }).first()).toBeVisible();
 });
+
+
+test("cloud save is explicit and fails closed when the provider is not configured", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explore sample data" }).click();
+  await expect(page.getByRole("button", { name: "Save separate cloud copy" })).toBeVisible();
+  await page.getByRole("button", { name: "Save separate cloud copy" }).click();
+  await expect(page.getByRole("status")).toContainText(/Cloud saving is not configured/i);
+  await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
+});
