@@ -317,7 +317,7 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your files are processed and saved locally in this browser; they are not uploaded to a server. Delete investigations from the library to remove their saved copies.</span></p></div>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">CSV analysis stays in this browser. Selecting a file does not upload it; a separate cloud copy is sent only if you explicitly choose “Save separate cloud copy.” Delete investigations from the library to remove their saved copies.</span></p></div>
 
         <section className="mb-8 rounded-2xl border border-white/10 bg-[#11151e] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
