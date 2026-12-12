@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, Search, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, FolderOpen, Plus, Search, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
 import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
-import { clearWorkspace as clearStoredWorkspace, loadWorkspace, saveWorkspace } from "@/lib/workspace-storage";
+import { deleteWorkspace, listWorkspaces, loadWorkspace as loadSavedWorkspace, saveWorkspace, type SavedWorkspace } from "@/lib/workspace-storage";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -42,28 +42,41 @@ export default function Home() {
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [storageStatus, setStorageStatus] = useState("Checking browser storage…");
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [workspaceName, setWorkspaceName] = useState("");
+  const [workspaceCreatedAt, setWorkspaceCreatedAt] = useState("");
+  const [library, setLibrary] = useState<SavedWorkspace[]>([]);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    loadWorkspace()
-      .then((saved) => {
+    listWorkspaces()
+      .then(async (savedItems) => {
         if (!active) return;
-        if (saved) {
-          setRows(saved.rows);
-          setColumns(saved.columns);
-          setFilename(saved.filename);
-          setFindings(saved.findings);
-          setReviewed(saved.reviewed);
-          setNotice(`Restored ${saved.rows.length.toLocaleString()} records from this browser.`);
-          setStorageStatus("Saved in this browser");
-        } else {
-          setStorageStatus("No saved investigation");
+        setLibrary(savedItems);
+        const mostRecent = savedItems[0];
+        if (!mostRecent) {
+          setStorageStatus("No saved investigations yet");
+          return;
         }
+        const saved = await loadSavedWorkspace(mostRecent.id);
+        if (!active || !saved) return;
+        setWorkspaceId(saved.id);
+        setWorkspaceName(saved.name);
+        setWorkspaceCreatedAt(saved.createdAt);
+        setRows(saved.rows);
+        setColumns(saved.columns);
+        setFilename(saved.filename);
+        setFindings(saved.findings);
+        setReviewed(saved.reviewed);
+        setNotice(`Reopened “${saved.name}” with ${saved.rows.length.toLocaleString()} records.`);
+        setStorageStatus("Saved in this browser");
       })
       .catch(() => {
         if (!active) return;
         setStorageStatus("Local saving unavailable");
-        setNotice("Browser storage is unavailable. You can still analyze this file, but it may not be restored after closing the tab.");
+        setNotice("Browser storage is unavailable. You can still analyze a CSV, but saved investigations may not be available.");
       })
       .finally(() => {
         if (active) setRestoring(false);
@@ -72,22 +85,20 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (restoring) return;
-    if (rows.length === 0) {
-      clearStoredWorkspace()
-        .then(() => setStorageStatus("No saved investigation"))
-        .catch(() => setStorageStatus("Local saving unavailable"));
-      return;
-    }
+    if (restoring || !workspaceId || rows.length === 0) return;
     const savedAt = new Date().toISOString();
     setStorageStatus("Saving locally…");
-    saveWorkspace({ rows, columns, filename, findings, reviewed, savedAt })
-      .then(() => setStorageStatus("Saved in this browser"))
+    saveWorkspace({ id: workspaceId, name: workspaceName.trim() || "Untitled investigation", rows, columns, filename, findings, reviewed, createdAt: workspaceCreatedAt || savedAt, savedAt })
+      .then(() => listWorkspaces())
+      .then((savedItems) => {
+        setLibrary(savedItems);
+        setStorageStatus("Saved in this browser");
+      })
       .catch(() => {
         setStorageStatus("Could not save locally");
-        setNotice("Your analysis is available in this tab, but the browser could not save it for the next visit. Check available browser storage.");
+        setNotice("Your investigation is available in this tab, but the browser could not save it. Check available browser storage.");
       });
-  }, [restoring, rows, columns, filename, findings, reviewed]);
+  }, [restoring, workspaceId, workspaceName, workspaceCreatedAt, rows, columns, filename, findings, reviewed]);
 
   const visible = useMemo(() => findings.filter((finding) => {
     const matchesTab = tab === "All findings" || (tab === "High priority" ? finding.severity === "high" : reviewed.includes(finding.id));
@@ -107,6 +118,10 @@ export default function Home() {
       setNotice("This file has no usable rows or header columns.");
       return;
     }
+    const now = new Date().toISOString();
+    setWorkspaceId(crypto.randomUUID());
+    setWorkspaceName(name.replace(/\\.[^.]+$/, "") || "Untitled investigation");
+    setWorkspaceCreatedAt(now);
     setRows(data);
     setColumns(cols);
     setFilename(name);
@@ -185,15 +200,64 @@ export default function Home() {
     setReviewed((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
-  function clearCurrentWorkspace() {
+  function closeCurrentWorkspace() {
     setRows([]);
     setColumns([]);
     setFilename("No file loaded");
     setFindings([]);
     setReviewed([]);
+    setWorkspaceId(null);
+    setWorkspaceName("");
+    setWorkspaceCreatedAt("");
     setTab("All findings");
     setQuery("");
-    setNotice("The saved investigation was cleared from this browser.");
+    setNotice("Investigation closed. Your saved copy remains in the library.");
+  }
+
+  function startNewInvestigation() {
+    closeCurrentWorkspace();
+    setNotice("Choose a CSV file or explore the sample data to create a new investigation.");
+    inputRef.current?.click();
+  }
+
+  async function openInvestigation(id: string) {
+    setOpeningId(id);
+    try {
+      const saved = await loadSavedWorkspace(id);
+      if (!saved) {
+        setNotice("That saved investigation could not be found. Refresh the library and try again.");
+        setLibrary(await listWorkspaces());
+        return;
+      }
+      setWorkspaceId(saved.id);
+      setWorkspaceName(saved.name);
+      setWorkspaceCreatedAt(saved.createdAt);
+      setRows(saved.rows);
+      setColumns(saved.columns);
+      setFilename(saved.filename);
+      setFindings(saved.findings);
+      setReviewed(saved.reviewed);
+      setTab("All findings");
+      setQuery("");
+      setNotice(`Opened “${saved.name}”.`);
+      setStorageStatus("Saved in this browser");
+    } catch {
+      setNotice("The saved investigation could not be opened from this browser.");
+    } finally {
+      setOpeningId(null);
+    }
+  }
+
+  async function removeInvestigation(id: string) {
+    try {
+      await deleteWorkspace(id);
+      if (workspaceId === id) closeCurrentWorkspace();
+      setLibrary(await listWorkspaces());
+      setConfirmDeleteId(null);
+      setNotice("Investigation deleted from this browser.");
+    } catch {
+      setNotice("The investigation could not be deleted. Please try again.");
+    }
   }
 
   async function exportWorkbook() {
@@ -250,10 +314,33 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your file is processed and saved locally in this browser; it is not uploaded to a server. Use Clear workspace to remove the saved copy.</span></p></div>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your files are processed and saved locally in this browser; they are not uploaded to a server. Delete investigations from the library to remove their saved copies.</span></p></div>
+
+        <section className="mb-8 rounded-2xl border border-white/10 bg-[#11151e] p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><div className="flex items-center gap-2 text-white"><FolderOpen size={17} className="text-emerald-300" /><h2 className="font-semibold">Saved investigations</h2><span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-400">{library.length}</span></div><p className="mt-1 text-xs text-slate-500">Stored privately in this browser. Each investigation keeps its own findings and review progress.</p></div>
+            <button disabled={restoring || busy} onClick={startNewInvestigation} className="flex items-center gap-2 rounded-lg bg-emerald-300 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"><Plus size={14} /> New investigation</button>
+          </div>
+          {library.length === 0 ? <p className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-slate-500">No saved investigations yet. Upload a CSV or explore the sample data to create your first one.</p> : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {library.map((item) => <article key={item.id} className={`rounded-xl border p-4 ${workspaceId === item.id ? "border-emerald-300/30 bg-emerald-300/[.04]" : "border-white/10 bg-black/10"}`}>
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="truncate text-sm font-medium text-slate-100">{item.name}</div><div className="mt-1 truncate text-xs text-slate-500">{item.filename}</div></div>{workspaceId === item.id && <span className="shrink-0 rounded-md bg-emerald-300/10 px-2 py-1 text-[10px] text-emerald-200">Current</span>}</div>
+              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500"><span>{item.rows.length.toLocaleString()} records</span><span>{item.findings.length} findings</span><span>{item.reviewed.length} reviewed</span></div>
+              <div className="mt-3 text-[10px] text-slate-600">Saved {new Date(item.savedAt).toLocaleString()}</div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button disabled={openingId !== null || workspaceId === item.id} onClick={() => openInvestigation(item.id)} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40">{openingId === item.id ? "Opening…" : workspaceId === item.id ? "Open" : "Open investigation"}</button>
+                {confirmDeleteId === item.id ? <><button onClick={() => removeInvestigation(item.id)} className="rounded-lg bg-rose-400/15 px-3 py-1.5 text-xs text-rose-200">Confirm delete</button><button onClick={() => setConfirmDeleteId(null)} className="rounded-lg px-2 py-1.5 text-xs text-slate-500">Cancel</button></> : <button aria-label={`Delete ${item.name}`} onClick={() => setConfirmDeleteId(item.id)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-rose-400/10 hover:text-rose-200"><Trash2 size={13} /> Delete</button>}
+              </div>
+            </article>)}
+          </div>}
+        </section>
+
+        {loaded && <section className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#11151e] px-4 py-3">
+          <label className="flex min-w-0 flex-1 items-center gap-3 text-xs text-slate-500">Investigation name<input aria-label="Investigation name" maxLength={80} value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-300/40" /></label>
+          <button onClick={closeCurrentWorkspace} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5">Close investigation</button>
+        </section>}
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#11151e] p-5"><div className="text-xs text-slate-500">Records analyzed</div><div className="mt-3 text-3xl font-semibold text-white">{rows.length.toLocaleString()}</div><div className="mt-2 text-xs text-slate-500">{loaded ? filename : "Awaiting CSV upload"}</div><div className="mt-2 text-[11px] text-slate-500">{restoring ? "Restoring saved workspace…" : storageStatus}</div></div>
+          <div className="rounded-2xl border border-white/10 bg-[#11151e] p-5"><div className="text-xs text-slate-500">Records analyzed</div><div className="mt-3 text-3xl font-semibold text-white">{rows.length.toLocaleString()}</div><div className="mt-2 text-xs text-slate-500">{loaded ? filename : "Awaiting CSV upload"}</div><div className="mt-2 text-[11px] text-slate-500">{restoring ? "Restoring saved investigations…" : storageStatus}</div></div>
           <div className="rounded-2xl border border-rose-400/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-rose-400" /> High priority</div><div className="mt-3 text-3xl font-semibold text-rose-300">{counts.high}</div><div className="mt-2 text-xs text-slate-500">Requires careful review</div></div>
           <div className="rounded-2xl border border-amber-300/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-amber-300" /> Medium priority</div><div className="mt-3 text-3xl font-semibold text-amber-200">{counts.medium}</div><div className="mt-2 text-xs text-slate-500">Worth investigating</div></div>
           <div className="rounded-2xl border border-sky-300/15 bg-[#11151e] p-5"><div className="flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-sky-300" /> Low priority</div><div className="mt-3 text-3xl font-semibold text-sky-200">{counts.low}</div><div className="mt-2 text-xs text-slate-500">Consistency suggestions</div></div>
@@ -265,7 +352,7 @@ export default function Home() {
             <div className="flex flex-wrap gap-2">
               <button disabled={!loaded} onClick={() => downloadFile("fixflow-findings.csv", findingsToCsv(findings), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><ArrowDownToLine size={14} /> Export findings</button>
               <button disabled={!loaded} onClick={() => downloadFile(`fixflow-source-${filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`, toCsv(rows, columns, true), "text/csv;charset=utf-8")} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 disabled:opacity-40"><FileSpreadsheet size={14} /> Export safe source</button>
-              {loaded && <button disabled={restoring || busy || exporting} onClick={clearCurrentWorkspace} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5 disabled:opacity-40">Clear workspace</button>}
+              
               <button disabled={!loaded || exporting || busy} onClick={exportWorkbook} className="flex items-center gap-2 rounded-lg border border-emerald-300/20 px-3 py-2 text-xs text-emerald-200 hover:bg-emerald-300/5 disabled:opacity-40"><FileDown size={14} /> {exporting ? "Exporting workbook…" : "Export Excel workbook"}</button>
             </div>
             <p className="text-xs leading-5 text-slate-500">CSV exports prefix formula-like values with an apostrophe for spreadsheet safety. Spreadsheet apps may convert identifiers such as 00042; import identifier columns as Text to preserve leading zeros.</p>
