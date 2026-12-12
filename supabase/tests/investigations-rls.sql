@@ -123,11 +123,44 @@ begin
     select 1 from public.investigations
     where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
       and updated_at > '2020-01-01T00:00:00Z'::timestamptz
+      and version = 2
   ) then
-    raise exception 'Timestamp trigger failure: updated_at was not refreshed';
+    raise exception 'Timestamp/revision trigger failure: updated_at or version was not refreshed';
   end if;
 end;
-$$;
+$;
+
+-- A stale client revision must not overwrite a newer version.
+update public.investigations
+  set name = 'Stale client overwrite'
+  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and version = 1;
+
+do $
+begin
+  if found then
+    raise exception 'Concurrency failure: stale version 1 update unexpectedly matched';
+  end if;
+end;
+$;
+
+-- Client-supplied revisions cannot move the server revision backwards or forwards.
+update public.investigations
+  set version = 999
+  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and version = 2;
+
+do $
+begin
+  if not exists (
+    select 1 from public.investigations
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      and version = 3
+  ) then
+    raise exception 'Concurrency failure: server did not enforce monotonic revision';
+  end if;
+end;
+$;
 
 delete from public.investigations
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
