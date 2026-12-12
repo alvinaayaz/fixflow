@@ -74,7 +74,7 @@ insert into public.investigations (
   '[]'::jsonb
 );
 
-do $
+do $owner_transfer_check$
 begin
   if not exists (select 1 from public.investigations where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
     raise exception 'RLS failure: user B cannot read their own row';
@@ -97,7 +97,7 @@ begin
     raise exception 'RLS failure: authenticated request without a subject can read rows';
   end if;
 end;
-$;
+$owner_transfer_check$;
 
 reset role;
 
