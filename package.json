@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test:analyzer": "tsx scripts/test-analyzer.ts",
     "test:e2e": "playwright test",
-    "test:xlsx": "tsx scripts/test-xlsx.ts"
+    "test:xlsx": "tsx scripts/test-xlsx.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && wrangler dev",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

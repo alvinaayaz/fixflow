@@ -32,6 +32,20 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+  cloudflare-worker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pinned Cloudflare adapter toolchain
+        run: npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.20 wrangler@4.173.1
+      - name: Build Cloudflare Worker bundle
+        run: npm run cf:build
+
   database-security:
     runs-on: ubuntu-latest
     services:
