@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
 
 export const metadata = {
@@ -15,7 +16,7 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#090b10] px-5 py-12 text-[#e8ebf2]">
       <section className="w-full max-w-md rounded-2xl border border-white/10 bg-[#11151e] p-8 shadow-2xl">
-        <a href="/" className="text-sm font-semibold tracking-[0.2em] text-emerald-300">FIXFLOW</a>
+        <Link href="/" className="text-sm font-semibold tracking-[0.2em] text-emerald-300">FIXFLOW</Link>
         <h1 className="mt-8 text-2xl font-semibold">Your data workspace</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           Sign in to access your account. CSV analysis and existing investigations remain in this browser unless you explicitly save a copy to the cloud.
@@ -31,7 +32,7 @@ export default async function LoginPage({
           </p>
         )}
         <LoginForm />
-        <a href="/" className="mt-8 inline-block text-sm text-slate-400 hover:text-white">← Back to local analysis</a>
+        <Link href="/" className="mt-8 inline-block text-sm text-slate-400 hover:text-white">← Back to local analysis</Link>
       </section>
     </main>
   );
