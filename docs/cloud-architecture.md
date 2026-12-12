@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use Supabase Auth and Postgres for account identity and opt-in cloud-saved investigations. Keep CSV parsing and data-quality analysis in the browser. Hosting is a separate deployment decision; the proposed target is the existing Next.js app on Render.
+Use Supabase Auth and Postgres for account identity and opt-in cloud-saved investigations. Keep CSV parsing and data-quality analysis in the browser. The current non-production staging build is hosted on Vercel; this is not a public commercial production release.
 
 This is standard provider-managed cloud security, **not end-to-end encryption**. FIXFLOW's hosting/database providers may technically access plaintext stored in the database under their privileged operational access.
 
@@ -51,7 +51,7 @@ Required environment variables are documented in `.env.example`:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the project's public anon/publishable key only)
 - `NEXT_PUBLIC_SITE_URL` (used as the verification origin)
 
-Configure the Supabase Auth site URL and redirect allowlist to include the deployed origin and `/auth/callback`. The account routes cannot be verified against a real provider until a dedicated non-production Supabase project is authorized and configured. Email confirmation behavior depends on that project's Auth settings.
+The dedicated non-production Supabase project has been created and the database migrations have been applied. Its Auth site URL and redirect allowlist still require final confirmation/configuration for the Vercel branch origin and `/auth/callback`. The login page and callback route render on the staging deployment, but real signup, email verification, sign-in, and authenticated cloud operations have not yet been verified against live Auth.
 
 Signing in does not read or upload IndexedDB investigations. The active investigation has an explicit **Save separate cloud copy** action. It validates the submitted shape, caps the serialized payload at 3 MiB, verifies the user with `auth.getUser()`, and inserts through the user-scoped Supabase session (no service-role key). The local IndexedDB copy is not changed.
 
@@ -65,19 +65,20 @@ Each active-workspace cloud save creates a new cloud record. Server-side update 
 
 Before calling FIXFLOW a live hosted product:
 
-- authorize and configure a dedicated non-production Supabase project;
-- apply the migrations and verify Auth email delivery and redirect allowlists;
+- complete and verify Supabase Auth site URL, redirect allowlist, and email delivery settings;
 - run live two-account isolation tests against the actual Supabase API for read, insert, update, and delete;
 - verify save, list, import, and delete end-to-end with real authenticated sessions;
 - add account deletion UX that explains cascading cloud-data deletion;
-- verify hosting, production environment variables, security headers, backups/retention, and operational monitoring;
+- decide on a hosting plan appropriate for the intended use; the current Vercel Hobby staging setup is not a verified commercial production arrangement;
+- verify production environment variables, security headers, backups/retention, and operational monitoring;
 - test realistic large CSVs in supported browsers and confirm responsive behavior.
 
-Do not enable background autosync until conflict handling is implemented and tested. Do not deploy until the live RLS isolation checks and account flows pass.
+Do not enable background autosync until conflict handling is implemented and tested. Do not promote to production until the live RLS isolation checks and account flows pass.
 
 ## Deployment and secrets
 
-- Use a dedicated FIXFLOW Supabase project; do not reuse unrelated project environments.
+- Use the dedicated FIXFLOW Supabase project; do not reuse unrelated project environments.
+- The current Vercel deployment is a protected staging build from `work/cloud-foundation`, not a production release.
 - Keep project URL and publishable key in the appropriate public environment variables.
 - Keep secret/service-role credentials out of Git, browser bundles, logs and client-side code.
 - Configure production auth redirect URLs and email delivery before launch.
