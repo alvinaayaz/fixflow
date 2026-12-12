@@ -117,7 +117,7 @@ update public.investigations
   set name = 'A updated investigation'
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-do $$
+do $timestamp_check$
 begin
   if not exists (
     select 1 from public.investigations
@@ -128,21 +128,23 @@ begin
     raise exception 'Timestamp/revision trigger failure: updated_at or version was not refreshed';
   end if;
 end;
-$;
+$timestamp_check$;
 
 -- A stale client revision must not overwrite a newer version.
-update public.investigations
-  set name = 'Stale client overwrite'
-  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-    and version = 1;
-
-do $
+do $stale_check$
+declare
+  affected_rows integer;
 begin
-  if found then
+  update public.investigations
+    set name = 'Stale client overwrite'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      and version = 1;
+  get diagnostics affected_rows = row_count;
+  if affected_rows <> 0 then
     raise exception 'Concurrency failure: stale version 1 update unexpectedly matched';
   end if;
 end;
-$;
+$stale_check$;
 
 -- Client-supplied revisions cannot move the server revision backwards or forwards.
 update public.investigations
@@ -150,7 +152,7 @@ update public.investigations
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     and version = 2;
 
-do $
+do $revision_check$
 begin
   if not exists (
     select 1 from public.investigations
@@ -160,7 +162,7 @@ begin
     raise exception 'Concurrency failure: server did not enforce monotonic revision';
   end if;
 end;
-$;
+$revision_check$;
 
 delete from public.investigations
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
