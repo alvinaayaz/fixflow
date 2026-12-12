@@ -53,7 +53,7 @@ Required environment variables are documented in `.env.example`:
 
 Configure the Supabase Auth site URL and redirect allowlist to include the deployed origin and `/auth/callback`. The account routes cannot be verified against a real provider until a dedicated non-production Supabase project is authorized and configured. Email confirmation behavior depends on that project's Auth settings.
 
-Signing in does not read or upload IndexedDB investigations. No cloud-save UI or data-transfer operation is present.
+Signing in does not read or upload IndexedDB investigations. The active investigation now has an explicit **Save separate cloud copy** action. It validates the submitted shape, caps the serialized payload at 3 MiB, verifies the user with `auth.getUser()`, and inserts through the user-scoped Supabase session (no service-role key). The local IndexedDB copy is not changed. The account page lists up to 100 cloud copies and supports removing a cloud copy without deleting the local original. The app does not yet open a cloud copy into the local workspace or update an existing cloud copy; each explicit save creates a new cloud record.
 
 ## Sync behavior — not enabled yet
 
