@@ -40,7 +40,7 @@ function validateInput(value: unknown): CloudInvestigationInput | null {
   if (!item.findings.every((finding) => finding && typeof finding === "object"
     && typeof finding.id === "string" && finding.id.length <= 512
     && validSeverities.has(finding.severity) && validTypes.has(finding.type)
-    && Number.isInteger(finding.row) && finding.row >= 1
+    && Number.isInteger(finding.row) && finding.row >= 1 && finding.row <= item.rows!.length + 1
     && typeof finding.column === "string" && finding.column.length <= 255
     && typeof finding.value === "string" && finding.value.length <= 10_000
     && typeof finding.explanation === "string" && finding.explanation.length <= 2_000
