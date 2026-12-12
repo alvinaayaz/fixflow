@@ -57,7 +57,7 @@ function openDatabase(): Promise<IDBDatabase> {
           const now = new Date().toISOString();
           const migrated: SavedWorkspace = {
             id: "investigation-legacy-workspace",
-            name: typeof legacy.filename === "string" ? legacy.filename.replace(/\\.[^.]+$/, "") : "Imported investigation",
+            name: typeof legacy.filename === "string" ? (legacy.filename.includes(".") ? legacy.filename.slice(0, legacy.filename.lastIndexOf(".")) : legacy.filename) : "Imported investigation",
             rows: legacy.rows as RowData[],
             columns: legacy.columns as string[],
             filename: typeof legacy.filename === "string" ? legacy.filename : "Imported data.csv",
