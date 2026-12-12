@@ -131,7 +131,7 @@ test("current investigation and review status persist and can be closed then reo
   await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("sample-transactions.csv", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("sample-transactions.csv", { exact: true }).last().last()).toBeVisible();
   await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reviewed", exact: true }).first()).toBeVisible();
 
@@ -139,7 +139,7 @@ test("current investigation and review status persist and can be closed then reo
   await expect(page.getByText("Your investigation starts here")).toBeVisible();
   await expect(page.getByText("sample-transactions", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Open investigation" }).click();
-  await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
+  await expect(page.getByText("sample-transactions.csv", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
 });
 
@@ -161,7 +161,7 @@ test("multiple investigations keep separate data and review progress and can be 
   await expect(page.getByText("second-investigation", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Open investigation" }).click();
-  await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
+  await expect(page.getByText("sample-transactions.csv", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Open investigation" }).click();
@@ -174,7 +174,7 @@ test("multiple investigations keep separate data and review progress and can be 
   await expect(page.getByText("sample-transactions", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
+  await expect(page.getByText("sample-transactions.csv", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
   await expect(page.getByText("second-investigation", { exact: true })).toHaveCount(0);
 });
