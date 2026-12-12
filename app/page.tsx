@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, FolderOpen, Plus, Search, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
 import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
 import { deleteWorkspace, listWorkspaces, loadWorkspace as loadSavedWorkspace, saveWorkspace, type SavedWorkspace } from "@/lib/workspace-storage";
+import { CloudSaveButton } from "@/app/cloud/cloud-save-button";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -296,7 +299,7 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-300 text-slate-950"><Sparkles size={19} /></div>
             <div><div className="text-lg font-semibold tracking-tight">FIXFLOW</div><div className="text-[10px] uppercase tracking-[.24em] text-slate-500">Business data intelligence</div></div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/5 px-3 py-1.5 text-xs text-emerald-200"><ShieldCheck size={14} /> Private browser analysis</div>
+          <div className="flex items-center gap-3"><Link href="/login" className="text-xs text-slate-300 transition hover:text-emerald-200">Account</Link><div className="flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/5 px-3 py-1.5 text-xs text-emerald-200"><ShieldCheck size={14} /> Private browser analysis</div></div>
         </div>
       </header>
 
@@ -314,7 +317,7 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">Your files are processed and saved locally in this browser; they are not uploaded to a server. Delete investigations from the library to remove their saved copies.</span></p></div>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-sm text-slate-400"><CircleHelp size={17} className="mt-0.5 shrink-0 text-emerald-300" /><p>{notice} <span className="text-slate-500">CSV analysis stays in this browser. Selecting a file does not upload it; a separate cloud copy is sent only if you explicitly choose “Save separate cloud copy.” Delete investigations from the library to remove their saved copies.</span></p></div>
 
         <section className="mb-8 rounded-2xl border border-white/10 bg-[#11151e] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -336,6 +339,7 @@ export default function Home() {
 
         {loaded && <section className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#11151e] px-4 py-3">
           <label className="flex min-w-0 flex-1 items-center gap-3 text-xs text-slate-500">Investigation name<input aria-label="Investigation name" maxLength={80} value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-300/40" /></label>
+          <CloudSaveButton investigation={{ name: workspaceName.trim() || "Untitled investigation", sourceFilename: filename, columns, rows, findings, reviewed }} />
           <button onClick={closeCurrentWorkspace} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5">Close investigation</button>
         </section>}
 
