@@ -165,8 +165,8 @@ test("multiple investigations keep separate data and review progress and can be 
   await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Open investigation" }).click();
-  await expect(page.getByText("second-investigation.csv", { exact: true })).toBeVisible();
-  await expect(page.getByText(/0 reviewed/)).toBeVisible();
+  await expect(page.getByText("second-investigation.csv", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("0 reviewed", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete second-investigation" }).click();
   await page.getByRole("button", { name: "Confirm delete" }).click();
