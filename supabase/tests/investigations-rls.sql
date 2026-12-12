@@ -74,13 +74,30 @@ insert into public.investigations (
   '[]'::jsonb
 );
 
-do $$
+do $
 begin
   if not exists (select 1 from public.investigations where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
     raise exception 'RLS failure: user B cannot read their own row';
   end if;
+
+  -- A user must not be able to transfer ownership of their own row.
+  begin
+    update public.investigations
+      set owner_id = '11111111-1111-4111-8111-111111111111'
+      where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    raise exception 'RLS failure: user B reassigned their row to user A';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
+  -- Authenticated requests without a subject claim must not see another user's data.
+  perform set_config('request.jwt.claim.sub', '', false);
+  if exists (select 1 from public.investigations) then
+    raise exception 'RLS failure: authenticated request without a subject can read rows';
+  end if;
 end;
-$$;
+$;
 
 reset role;
 
