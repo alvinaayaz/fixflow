@@ -26,6 +26,18 @@ Apply migrations in filename order:
 
 The migrations intentionally create no Storage bucket and no public read policy. The insert and update policies require the authenticated UID to match `owner_id`, preventing a client from assigning another user's ownership.
 
+## Automated database checks
+
+The CI `database-security` job applies both migrations to an isolated PostgreSQL 16 service. A minimal `auth.users` table and `auth.uid()` function simulate the Supabase JWT subject claim so tests can exercise the actual PostgreSQL RLS policies. The tests cover:
+
+- user A and user B isolation for select, insert, update, and delete;
+- rejection of attempts to insert a row under another user's owner ID;
+- authenticated access to each user's own row;
+- denial of table access to the anon role;
+- automatic `updated_at` refresh on update.
+
+This is a useful database regression test, not a full Supabase deployment test. It does not validate Supabase Auth, API gateway behavior, email flows, or project configuration. The dedicated non-production Supabase two-account verification below remains a release gate.
+
 ## Sync behavior — not enabled yet
 
 The schema is a foundation, not a finished sync implementation. Before enabling cloud save, implement and test:
@@ -43,7 +55,7 @@ Do not enable background autosync until conflict handling is implemented and tes
 
 ## Required security verification
 
-Use two distinct authenticated test users, A and B:
+Use two distinct authenticated test users, A and B, in a dedicated non-production Supabase project:
 
 - A inserts a row with A's UID; B cannot select it.
 - B cannot update or delete A's row, including when B supplies A's UUID.
@@ -52,7 +64,7 @@ Use two distinct authenticated test users, A and B:
 - unauthenticated/anon requests cannot read or write rows.
 - changing the client-side owner ID never changes the authenticated identity used by RLS.
 
-Run these against a dedicated non-production Supabase project before enabling the feature. A passing build or UI test is not evidence that RLS works.
+A passing build or simulated PostgreSQL CI test is not evidence that the live Supabase RLS configuration works.
 
 ## Deployment and secrets
 
