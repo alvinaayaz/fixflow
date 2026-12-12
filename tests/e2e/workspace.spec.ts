@@ -180,8 +180,12 @@ test("multiple investigations keep separate data and review progress and can be 
 });
 
 test("existing single-workspace browser data migrates into the investigation library", async ({ page }) => {
+  await page.goto("/");
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open("fixflow-local-workspace", 1);
+    const deletion = indexedDB.deleteDatabase("fixflow-local-workspace");
+    deletion.onerror = () => reject(deletion.error);
+    deletion.onsuccess = () => {
+      const request = indexedDB.open("fixflow-local-workspace", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("workspace");
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
@@ -197,10 +201,11 @@ test("existing single-workspace browser data migrates into the investigation lib
       }, "current");
       transaction.oncomplete = () => { database.close(); resolve(); };
       transaction.onerror = () => reject(transaction.error);
+      };
     };
   }));
 
-  await page.goto("/");
+  await page.reload();
   await expect(page.getByText("legacy-import", { exact: true })).toBeVisible();
   await expect(page.getByText("legacy-import.csv", { exact: true })).toBeVisible();
   await expect(page.getByText("1", { exact: true }).first()).toBeVisible();
