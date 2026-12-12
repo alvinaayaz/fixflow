@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -296,7 +297,7 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-300 text-slate-950"><Sparkles size={19} /></div>
             <div><div className="text-lg font-semibold tracking-tight">FIXFLOW</div><div className="text-[10px] uppercase tracking-[.24em] text-slate-500">Business data intelligence</div></div>
           </div>
-          <div className="flex items-center gap-3"><a href="/login" className="text-xs text-slate-300 transition hover:text-emerald-200">Account</a><div className="flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/5 px-3 py-1.5 text-xs text-emerald-200"><ShieldCheck size={14} /> Private browser analysis</div></div>
+          <div className="flex items-center gap-3"><Link href="/login" className="text-xs text-slate-300 transition hover:text-emerald-200">Account</Link><div className="flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/5 px-3 py-1.5 text-xs text-emerald-200"><ShieldCheck size={14} /> Private browser analysis</div></div>
         </div>
       </header>
 
