@@ -19,9 +19,12 @@ This is standard provider-managed cloud security, **not end-to-end encryption**.
 
 ## Initial database model
 
-The migration at supabase/migrations/202612120001_create_private_investigations.sql creates public.investigations with an owner_id foreign key to auth.users, JSONB payload fields, timestamps, an owner/update index, and separate RLS policies for select/insert/update/delete.
+Apply migrations in filename order:
 
-The migration intentionally creates no Storage bucket and no public read policy. The insert and update policies require the authenticated UID to match owner_id, preventing a client from assigning another user's ownership.
+- `202612120001_create_private_investigations.sql` creates `public.investigations` with an `owner_id` foreign key to `auth.users`, JSONB payload fields, timestamps, an owner/update index, and separate RLS policies for select/insert/update/delete.
+- `202612120002_update_investigation_timestamp.sql` adds a trigger that refreshes `updated_at` whenever an investigation row is updated. It is separate so an environment that already applied the first migration can upgrade without recreating the table.
+
+The migrations intentionally create no Storage bucket and no public read policy. The insert and update policies require the authenticated UID to match `owner_id`, preventing a client from assigning another user's ownership.
 
 ## Sync behavior — not enabled yet
 
