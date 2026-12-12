@@ -127,12 +127,12 @@ test("current investigation and review status persist and can be closed then reo
   await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Mark reviewed" }).first().click();
-  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
   await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reviewed", exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Close investigation" }).click();
@@ -140,7 +140,7 @@ test("current investigation and review status persist and can be closed then reo
   await expect(page.getByText("sample-transactions", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Open investigation" }).click();
   await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
 });
 
 test("multiple investigations keep separate data and review progress and can be deleted individually", async ({ page }) => {
@@ -162,7 +162,7 @@ test("multiple investigations keep separate data and review progress and can be 
 
   await page.getByRole("button", { name: "Open investigation" }).click();
   await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Open investigation" }).click();
   await expect(page.getByText("second-investigation.csv", { exact: true })).toBeVisible();
@@ -175,19 +175,14 @@ test("multiple investigations keep separate data and review progress and can be 
 
   await page.reload();
   await expect(page.getByText("sample-transactions.csv", { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 reviewed/)).toBeVisible();
+  await expect(page.getByText("1 reviewed", { exact: true })).toBeVisible();
   await expect(page.getByText("second-investigation", { exact: true })).toHaveCount(0);
 });
 
 test("existing single-workspace browser data migrates into the investigation library", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const deletion = indexedDB.deleteDatabase("fixflow-local-workspace");
-    deletion.onerror = () => reject(deletion.error);
-    deletion.onsuccess = () => {
-      const request = indexedDB.open("fixflow-local-workspace", 1);
+  await page.addInitScript(() => {
+    const request = indexedDB.open("fixflow-local-workspace", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("workspace");
-    request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const database = request.result;
       const transaction = database.transaction("workspace", "readwrite");
@@ -199,13 +194,12 @@ test("existing single-workspace browser data migrates into the investigation lib
         reviewed: [],
         savedAt: "2026-12-01T00:00:00.000Z",
       }, "current");
-      transaction.oncomplete = () => { database.close(); resolve(); };
-      transaction.onerror = () => reject(transaction.error);
-      };
+      transaction.oncomplete = () => database.close();
+      transaction.onerror = () => database.close();
     };
-  }));
+  });
 
-  await page.reload();
+  await page.goto("/");
   await expect(page.getByText("legacy-import", { exact: true })).toBeVisible();
   await expect(page.getByText("legacy-import.csv", { exact: true })).toBeVisible();
   await expect(page.getByText("1", { exact: true }).first()).toBeVisible();
