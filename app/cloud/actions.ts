@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 import type { Finding, RowData } from "@/lib/analyze";
 
 const MAX_PAYLOAD_BYTES = 3 * 1024 * 1024;
@@ -118,4 +119,11 @@ export async function removeCloudInvestigation(id: string) {
   } catch {
     return { ok: false, error: "Cloud storage is not configured or is temporarily unavailable." };
   }
+}
+
+
+export async function removeCloudInvestigationFromAccount(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const result = await removeCloudInvestigation(id);
+  if (result.ok) revalidatePath("/account");
 }
