@@ -37,7 +37,7 @@ npm run test:e2e
 - CSV parsing and analysis remain browser-local. Selecting a file does not upload it; existing IndexedDB investigations are not automatically migrated.
 - Cloud persistence is standard provider-managed encryption, not end-to-end encryption. The hosting/database provider may technically access stored plaintext under privileged access.
 - Supabase SSR email/password sign-up, sign-in, verification callback, verified-session route protection, and sign-out are implemented as an authentication foundation. They require project environment variables and a configured Supabase Auth redirect allowlist to run.
-- The database migration is a foundation only. Explicit cloud-save controls, sync conflict handling, and live two-account RLS verification must pass before cloud saving is enabled.
+- The active investigation now offers an explicit **Save separate cloud copy** action (3 MiB maximum); the account page lists and removes cloud copies. Local copies are never replaced or deleted by cloud actions. Cloud retrieval/update, live two-account verification, and automatic sync remain future gates.
 - See [cloud architecture and privacy boundary](docs/cloud-architecture.md).
 
 ## Important limitations
