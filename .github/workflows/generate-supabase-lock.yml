@@ -1,0 +1,29 @@
+name: Generate Supabase dependency lockfile
+
+on:
+  push:
+    branches:
+      - automation/supabase-lockfile
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Resolve exact Supabase SSR dependencies
+        run: npm install --package-lock-only --save-exact @supabase/ssr @supabase/supabase-js
+      - name: Upload generated manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-npm-manifests
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
