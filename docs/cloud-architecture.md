@@ -53,11 +53,11 @@ Required environment variables are documented in `.env.example`:
 
 Configure the Supabase Auth site URL and redirect allowlist to include the deployed origin and `/auth/callback`. The account routes cannot be verified against a real provider until a dedicated non-production Supabase project is authorized and configured. Email confirmation behavior depends on that project's Auth settings.
 
-Signing in does not read or upload IndexedDB investigations. The active investigation now has an explicit **Save separate cloud copy** action. It validates the submitted shape, caps the serialized payload at 3 MiB, verifies the user with `auth.getUser()`, and inserts through the user-scoped Supabase session (no service-role key). The local IndexedDB copy is not changed. The account page lists up to 100 cloud copies and supports removing a cloud copy without deleting the local original. The app does not yet open a cloud copy into the local workspace or update an existing cloud copy; each explicit save creates a new cloud record.
+Signing in does not read or upload IndexedDB investigations. The active investigation now has an explicit **Save separate cloud copy** action. It validates the submitted shape, caps the serialized payload at 3 MiB, verifies the user with `auth.getUser()`, and inserts through the user-scoped Supabase session (no service-role key). The local IndexedDB copy is not changed. The account page lists up to 100 cloud copies and supports removing a cloud copy without deleting the local original. A user can explicitly import a cloud copy as a new local investigation; this does not modify or delete the cloud record. Server-side update support uses the last-read revision and rejects stale writes, but the account UI does not yet offer an edit-and-update workflow for an existing cloud record. Each active-workspace cloud save creates a new cloud record.
 
 ## Sync behavior — not enabled yet
 
-The schema is a foundation, not a finished sync implementation. Before enabling cloud save, implement and test:
+The schema and explicit copy workflow are a foundation, not a finished synchronization implementation. Before enabling cloud save, implement and test:
 
 - live-provider verification of the implemented server-side identity/session handling using the current Next.js Supabase SSR pattern;
 - explicit per-investigation Save to cloud / Remove cloud copy actions;
