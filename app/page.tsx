@@ -7,6 +7,7 @@ import Papa from "papaparse";
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileSpreadsheet, FolderOpen, Plus, Search, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
 import { analyzeRows, findingsToCsv, toCsv, type Finding, type RowData } from "@/lib/analyze";
 import { deleteWorkspace, listWorkspaces, loadWorkspace as loadSavedWorkspace, saveWorkspace, type SavedWorkspace } from "@/lib/workspace-storage";
+import { CloudSaveButton } from "@/app/cloud/cloud-save-button";
 
 type Tab = "All findings" | "High priority" | "Reviewed";
 const demoRows: RowData[] = [
@@ -338,6 +339,7 @@ export default function Home() {
 
         {loaded && <section className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#11151e] px-4 py-3">
           <label className="flex min-w-0 flex-1 items-center gap-3 text-xs text-slate-500">Investigation name<input aria-label="Investigation name" maxLength={80} value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-300/40" /></label>
+          <CloudSaveButton investigation={{ name: workspaceName.trim() || "Untitled investigation", sourceFilename: filename, columns, rows, findings, reviewed }} />
           <button onClick={closeCurrentWorkspace} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5">Close investigation</button>
         </section>}
 
