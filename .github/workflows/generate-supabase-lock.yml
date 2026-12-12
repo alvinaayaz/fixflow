@@ -6,7 +6,7 @@ on:
       - automation/supabase-lockfile
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   lockfile:
@@ -19,11 +19,10 @@ jobs:
           cache: npm
       - name: Resolve exact Supabase SSR dependencies
         run: npm install --package-lock-only --save-exact @supabase/ssr @supabase/supabase-js
-      - name: Upload generated manifests
-        uses: actions/upload-artifact@v4
-        with:
-          name: supabase-npm-manifests
-          path: |
-            package.json
-            package-lock.json
-          if-no-files-found: error
+      - name: Commit generated manifests to the temporary branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "build: resolve pinned Supabase SSR dependencies"
+          git push
