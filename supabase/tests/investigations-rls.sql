@@ -74,6 +74,53 @@ insert into public.investigations (
   '[]'::jsonb
 );
 
+-- Database constraints reject malformed JSON shapes and invalid metadata.
+do $payload_constraints_check$
+begin
+  begin
+    insert into public.investigations (owner_id, name, source_filename, columns, rows)
+    values (
+      '22222222-2222-4222-8222-222222222222',
+      'Invalid columns shape',
+      'invalid.csv',
+      '{}'::jsonb,
+      '[]'::jsonb
+    );
+    raise exception 'Constraint failure: object-shaped columns were accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.investigations (owner_id, name, source_filename, columns, rows)
+    values (
+      '22222222-2222-4222-8222-222222222222',
+      '',
+      'invalid.csv',
+      '[]'::jsonb,
+      '[]'::jsonb
+    );
+    raise exception 'Constraint failure: empty investigation name was accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.investigations (owner_id, name, source_filename, columns, rows)
+    values (
+      '22222222-2222-4222-8222-222222222222',
+      'Invalid rows shape',
+      'invalid.csv',
+      '[]'::jsonb,
+      'null'::jsonb
+    );
+    raise exception 'Constraint failure: non-array rows payload was accepted';
+  exception
+    when check_violation then null;
+  end;
+end;
+$payload_constraints_check$;
+
 do $owner_transfer_check$
 begin
   if not exists (select 1 from public.investigations where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
