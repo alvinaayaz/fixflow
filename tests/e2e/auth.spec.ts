@@ -13,5 +13,5 @@ test("account routes fail closed when Supabase is not configured", async ({ page
   await page.goto("/account");
 
   await expect(page).toHaveURL(/\/login\?error=configuration/);
-  await expect(page.getByRole("alert")).toContainText("Account access is not configured yet");
+  await expect(page.locator('p[role="alert"]')).toContainText("Account access is not configured yet");
 });
